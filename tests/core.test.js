@@ -22,11 +22,12 @@ test('csvToObjects maps by label/alias, normalises dates and ignores computed co
   const cols = [
     { key: 'date', label: 'Date', type: 'date' },
     { key: 'et0', label: 'ET0 (in)', type: 'number', aliases: ['eto'] },
-    { key: 'avg', label: 'Avg', computed: true }
+    { key: 'avg', label: 'Avg', computed: true },
+    { key: 'st', label: 'Status', calc: () => 'x' }
   ];
-  const r = C.csvToObjects('Date,ETo,Avg,Extra\n6/5/2026,0.25,9,x\n', cols);
+  const r = C.csvToObjects('Date,ETo,Avg,Status,Extra\n6/5/2026,0.25,9,Overdue,x\n', cols);
   assert.deepEqual(r.rows, [{ date: '2026-06-05', et0: 0.25 }]);
-  assert.deepEqual(r.unmatched, ['Avg', 'Extra']);
+  assert.deepEqual(r.unmatched, ['Avg', 'Status', 'Extra']);
 });
 
 test('normalizeDate rejects impossible dates', () => {
@@ -208,8 +209,8 @@ test('Atlas equipment rows come from the real GeoJSON files', () => {
   assert.equal(of('Controller').length, 1);
   assert.equal(of('Controller')[0].make, 'Hunter ACC2');
   assert.equal(of('Zone valve').length, 15);
-  assert.equal(of('Zone valve').filter((r) => /Atlas size field says 2"/.test(r.notes)).length, 10);
-  assert.ok(of('Zone valve').every((r) => r.make === 'Hunter ICV' && r.size === '1.5"'));
+  assert.equal(of('Zone valve').filter((r) => /The Atlas size field lists 1\.5"/.test(r.notes)).length, 5);
+  assert.ok(of('Zone valve').every((r) => r.make === 'Hunter ICV' && r.size === '2"' && !/Need Verified/.test(r.notes)));
   assert.equal(of('Quick coupler')[0].qty, 10);
   assert.equal(of('Gate valve')[0].qty, 19);
   const heads = of('Sprinkler heads');
@@ -221,4 +222,66 @@ test('Atlas equipment rows come from the real GeoJSON files', () => {
   assert.equal(of('Decoder')[0].make, 'Hunter ICD-100');
   assert.equal(of('Backflow preventer').length, 1);
   assert.equal(new Set(rows.map((r) => r.item)).size, rows.length);
+});
+
+test('migrateIcvSize moves saved 1.5" ICV rows to 2" once and leaves other rows alone', () => {
+  const rows = [
+    { type: 'Zone valve', make: 'Hunter ICV', size: '1.5"', notes: 'Atlas size field says 2"; the site owner states 1.5" ICV valves. Need Verified.' },
+    { type: 'Zone valve', make: 'Hunter ICV', size: '1.5"', notes: 'Size matches the Atlas size field.' },
+    { type: 'Zone valve', make: 'Hunter ICV', size: '1.5"', notes: 'Replaced diaphragm 2024' },
+    { type: 'Zone valve', make: 'Other valve', size: '1.5"', notes: '' },
+    { type: 'Quick coupler', make: 'Hunter HQ-5RC', size: '1"', notes: '' }
+  ];
+  assert.equal(C.migrateIcvSize(rows), 3);
+  assert.deepEqual(rows.map((r) => r.size), ['2"', '2"', '2"', '1.5"', '1"']);
+  assert.match(rows[0].notes, /matches the Atlas size field/);
+  assert.match(rows[1].notes, /The Atlas size field lists 1\.5"/);
+  assert.equal(rows[2].notes, 'Replaced diaphragm 2024');
+  assert.equal(C.migrateIcvSize(rows), 0);
+  assert.equal(C.INSTALL_DATE, '2020-01-01');
+});
+
+test('moisture meter file: finds the header after a preamble, splits timestamps and reads coordinates', () => {
+  const csv = 'FieldScout export\nSerial 12345\nTimestamp,Sample #,Latitude,Longitude,Depth (in),VWC (%),Temp\n' +
+    '6/12/2026 2:03 PM,A1,37.6814,-97.3458,4,23.5,70\n' +
+    '2026-06-12T09:05:00,A2,37.6815 N,97.3459 W,4,19,71\n' +
+    '6/12/2026 2:10 PM,A3,,,4,,70\n' +
+    'not a date,A4,37.68,-97.34,4,20,70\n' +
+    '6/12/2026 2:20 PM,A5,137.1,-97.34,4,21,70\n';
+  const r = C.parseMoistureFile(csv, { area: 'Infield turf', method: 'VWC probe', source: 'meter.csv' });
+  assert.equal(r.error, '');
+  assert.equal(r.rows.length, 3);
+  assert.deepEqual(r.rows[0], { date: '2026-06-12', time: '14:03', r1: 23.5, lat: 37.6814, lon: -97.3458, depth: 4, loc: 'A1', area: 'Infield turf', method: 'VWC probe', notes: 'Imported from meter.csv' });
+  assert.equal(r.rows[1].time, '09:05');
+  assert.equal(r.rows[1].lon, -97.3459);
+  assert.equal(r.noDate, 1);
+  assert.equal(r.noReading, 1);
+  assert.equal(r.badCoords, 1);
+  assert.equal(r.rows[2].lat, undefined);
+  assert.deepEqual(r.ignored, ['Temp']);
+});
+
+test('moisture meter file: tab-delimited, fraction warning and unusable files', () => {
+  const tsv = 'Date\tTime\tVWC\n2026-06-12\t14:03\t0.25\n2026-06-12\t14:05\t0.31\n';
+  const r = C.parseMoistureFile(tsv);
+  assert.equal(r.rows.length, 2);
+  assert.equal(r.fractionLike, true);
+  assert.ok(C.parseMoistureFile('Name,Value\na,1\n').error);
+  assert.equal(C.normalizeTime('12:05 AM'), '00:05');
+  assert.equal(C.normalizeTime('12:05 PM'), '12:05');
+  assert.equal(C.normalizeTime('25:00'), '');
+});
+
+test('loading the same moisture file twice adds nothing; location check flags typos', () => {
+  const a = [{ date: '2026-06-12', time: '14:03', area: 'Infield turf', loc: 'A1', r1: 23.5, lat: 37.68, lon: -97.34 }];
+  const again = [Object.assign({}, a[0]), { date: '2026-06-12', time: '14:05', area: 'Infield turf', loc: 'A2', r1: 20 }];
+  const d = C.dedupeMoisture(again, a);
+  assert.equal(d.fresh.length, 1);
+  assert.equal(d.duplicates, 1);
+  const park = { lat: 37.6814, lon: -97.3458 };
+  const chk = C.locationCheck([
+    { lat: 37.6815, lon: -97.3459 }, { lat: 37.6815, lon: 97.3459 }, { lat: 37.6, lon: null }, { lat: 95, lon: -97 }, {}
+  ], park, 2000);
+  assert.deepEqual(chk, { withLoc: 2, incomplete: 1, invalid: 1, far: 1 });
+  assert.ok(Math.abs(C.distanceM(37.6814, -97.3458, 37.6814, -97.3358) - 880) < 20);
 });

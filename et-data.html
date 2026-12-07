@@ -11,7 +11,6 @@
 <body>
 <header id="siteHeader"></header>
 <main>
-  <div id="draft"></div>
   <div class="btns noprint">
     <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
     <button type="button" class="b g" data-print="all">Print all tabs</button>
@@ -66,7 +65,7 @@
     </div></div>
     <div class="card"><h2>Official and reference sources</h2><div class="body"><ul id="srcLinks"></ul></div></div>
     <div class="card"><h2>Weather Underground stations <span>your list</span></h2>
-      <div class="info">Add any station you trust (an airport code like <b>KICT</b>, or a PWS ID near the ballpark or Wichita State). Each station gets a Weather Underground link below. IDs are letters, numbers, - or _ only.</div>
+      <div class="info">The three personal stations closest to the ballpark (275 S McLean Blvd) are listed with the airport. They were picked from public Weather Underground station pages, so another one may be closer: check <a href="https://www.wunderground.com/wundermap?lat=37.6814&lon=-97.3458" target="_blank" rel="noopener noreferrer">WunderMap at the ballpark</a>, and make sure a station is online before relying on it. Add any station you trust (an airport code like <b>KICT</b>, or a PWS ID). Each station gets a Weather Underground link below. IDs are letters, numbers, - or _ only.</div>
       <div id="wuTable"></div>
       <div class="body"><ul id="wuLinks"></ul></div>
     </div>
@@ -88,7 +87,7 @@
 
   <section class="panel" data-tab="predict" data-label="Predictive schedule">
     <div class="card"><div class="info">
-      A simplified <b>soil-depletion model</b> in the spirit of WeatherTRAK’s: each day the root zone loses water to crop ET (ET0 × Kc) and gains effective rain. When depletion reaches the allowed amount (MAD), a refill irrigation is scheduled. Days use the forecast where you have it, observed data otherwise, and the <b>average of past years for that date</b> (±7 days) when neither exists. Future rain is assumed to be zero unless forecast.
+      A simplified <b>soil-depletion model</b>: each day the root zone loses water to crop ET (ET0 × Kc) and gains effective rain. When depletion reaches the allowed amount (MAD), a refill irrigation is scheduled. Days use the forecast where you have it, observed data otherwise, and the <b>average of past years for that date</b> (±7 days) when neither exists. Future rain is assumed to be zero unless forecast.
       <div class="warn"><b>Planning aid only.</b> This does not control the irrigation system. Compare it with the schedule the Hunter ACC2 (or other controller) actually runs, and always treat field checks (moisture readings, probe, visual stress) as the final say. Efficiency, precipitation rate, root depth and MAD must come from the Programming sheet and are <span class="nv">Need Verified</span>.</div>
     </div>
     <div class="grid">
@@ -126,7 +125,6 @@
   const $ = (s) => document.querySelector(s);
   const today = C.todayIso();
   W.shell('et', 'ET Data – Historical & Predictive', 'Local NOAA daily data · ET0 estimate · soil-depletion schedule · weather log');
-  $('#draft').innerHTML = W.draftBanner();
 
   const prof = W.profile.get();
   $('#lat').value = prof.lat; $('#lon').value = prof.lon;
@@ -273,20 +271,33 @@
     linkLi('https://forecast.weather.gov/data/obhistory/KICT.html', 'NWS recent observations at KICT', 'hourly temperature and rain for the last few days') +
     linkLi('https://www.wunderground.com/weather/us/ks/wichita', 'Weather Underground: Wichita') +
     linkLi('https://www.wunderground.com/history/daily/us/ks/wichita/KICT/date/' + wuDate, 'Weather Underground history: KICT for today (' + wuDate + ')', 'same airport as the NOAA station') +
+    linkLi('https://www.wunderground.com/wundermap?lat=37.6814&lon=-97.3458', 'WunderMap at Equity Bank Park', 'personal stations around the ballpark') +
     linkLi('https://www.wunderground.com/wundermap?lat=37.7189&lon=-97.2930', 'WunderMap near Wichita State University', 'find personal stations on or near campus, then add the ID below') +
     linkLi('https://mesonet.k-state.edu/agriculture/et/', 'Kansas Mesonet: reference ET', 'measured weather and ET; check the map for the nearest station') +
     linkLi('https://mesonet.k-state.edu/', 'Kansas Mesonet home');
+  /* Three closest Weather Underground personal stations to 275 S McLean Blvd (37.6814, -97.3458), taken from each station's public page. Coordinates there are rounded, so distances are approximate. */
+  const NEAR_PWS = [
+    { id: 'KKSWICHI699', place: 'Delano Weather (Ambient WS-2000)', kind: 'Personal weather station', miles: 1.0, notes: '37.681 N, 97.364 W, elev 1312 ft. Closest found (Delano neighborhood).' },
+    { id: 'KKSWICHI1058', place: 'W&J station (Vevor 7-in-1)', kind: 'Personal weather station', miles: 2.1, notes: '37.712 N, 97.350 W, elev 404 ft listed (the page elevation looks wrong; Wichita is about 1,300 ft). Reports solar radiation.' },
+    { id: 'KKSWICHI1057', place: 'Asstastic', kind: 'Personal weather station', miles: 2.3, notes: '37.65 N, 97.36 W (rounded), elev 395 ft listed (looks wrong). UV shown as unavailable.' }
+  ];
   const wu = W.dataTable($('#wuTable'), {
     key: 'et.wuStations', title: 'Weather Underground stations', csvName: 'wu-stations', pageSize: 50,
-    seed: () => [{ id: 'KICT', place: 'Wichita Eisenhower Airport', kind: 'Airport (METAR)', notes: 'Same airport as the NOAA station above.' }],
+    seed: () => [{ id: 'KICT', place: 'Wichita Eisenhower Airport', kind: 'Airport (METAR)', miles: 5, notes: 'Same airport as the NOAA station above.' }].concat(NEAR_PWS),
     onChange: () => renderWuLinks(),
     columns: [
       { key: 'id', label: 'Station ID', type: 'text' },
       { key: 'place', label: 'Place / owner', type: 'text', suggest: () => ['Wichita Eisenhower Airport', 'Near Equity Bank Park', 'Wichita State campus'] },
       { key: 'kind', label: 'Kind', type: 'select', options: ['Airport (METAR)', 'Personal weather station'] },
+      { key: 'miles', label: 'Miles from ballpark', type: 'number', step: 0.1, dec: 1, title: 'Straight-line distance from 275 S McLean Blvd' },
       { key: 'notes', label: 'Notes', type: 'note' }
     ]
   });
+  /* existing browsers: add the three nearest stations once, without touching rows the user already has */
+  if (!W.store.get('et.wuNear1', false)) {
+    wu.upsert(NEAR_PWS, 'id', () => true);
+    W.store.set('et.wuNear1', true);
+  }
   function renderWuLinks() {
     const items = wu.rows().filter((r) => /^[A-Za-z0-9_-]{3,30}$/.test(String(r.id || '').trim())).map((r) => {
       const id = String(r.id).trim();

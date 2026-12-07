@@ -11,7 +11,6 @@
 <body>
 <header id="siteHeader"></header>
 <main>
-  <div id="draft"></div>
   <div class="btns noprint">
     <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
     <button type="button" class="b g" data-print="all">Print all tabs</button>
@@ -59,7 +58,7 @@
 
   <section class="panel" data-tab="budget" data-label="Budget vs actual">
     <div class="card"><div class="info">
-      Compare a monthly water budget with what the meter shows and with a planning estimate from weather. This mirrors the monthly budget idea in Baseline controllers (a target monthly volume) and golf central-control reporting of monthly and yearly use.
+      Compare a monthly water budget with what the meter shows and with a planning estimate from weather. This mirrors a monthly water budget (a target monthly volume) and golf central-control reporting of monthly and yearly use.
       <div class="added"><b>How the numbers are made:</b> <b>Budget</b> is what you type. <b>Estimated demand</b> = for each zone on the Programming sheet, (monthly ET0 × Kc − effective rain) ÷ efficiency, converted to gallons over the zone area, summed. It needs ET data (ET Data page) and zones with a turf blend, area and efficiency. <b>Actual</b> is meter usage; each read-to-read total is spread evenly over the days between the reads, so months only partly covered by reads show partial totals.</div>
     </div>
     <div class="grid tight">
@@ -83,7 +82,7 @@
 
   <section class="panel" data-tab="flow" data-label="Flow check">
     <div class="card"><div class="info">
-      Compare the <b>measured</b> flow of a zone (from the controller’s flow sensor, a timed meter test or a flow meter) with its <b>expected</b> flow (leave blank to use the GPM on the Programming zone sheet). A reading well above expected points to a leak or break; well below points to a clog, closed valve or low pressure. Baseline controllers do this automatically as flow monitoring; this sheet is for manual checks and records.
+      Compare the <b>measured</b> flow of a zone (from the controller’s flow sensor, a timed meter test or a flow meter) with its <b>expected</b> flow (leave blank to use the GPM on the Programming zone sheet). A reading well above expected points to a leak or break; well below points to a clog, closed valve or low pressure. Some controllers monitor flow automatically; this sheet is for manual checks and records.
       <div class="grid tight" style="padding:8px 0 0">
         <label class="f">Flag when more than this % off expected<input type="number" step="any" id="flowThr"></label>
       </div>
@@ -129,7 +128,6 @@
   const $ = (s) => document.querySelector(s);
   const today = C.todayIso();
   W.shell('water', 'Water Audits & Usage', 'City meter reads · GPM calculator · budget vs actual · catch-can DU · flow checks · custom audits');
-  $('#draft').innerHTML = W.draftBanner();
 
   /* ---------- meter ---------- */
   const mult = () => { const v = num(W.profile.get().meterGalPerUnit); return v > 0 ? v : 1; };

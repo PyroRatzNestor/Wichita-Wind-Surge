@@ -83,9 +83,9 @@
     });
     return best;
   }
-  function parseCsv(text) {
+  function parseCsv(text, forceDelim) {
     text = String(text || '').replace(/^\uFEFF/, '');
-    const delim = detectDelimiter(text.split(/\r\n|\n|\r/, 1)[0] || '');
+    const delim = forceDelim || detectDelimiter(text.split(/\r\n|\n|\r/, 1)[0] || '');
     const rows = [];
     let row = [];
     let cell = '';
@@ -113,7 +113,7 @@
     const table = parseCsv(text);
     if (!table.length) return { rows: [], matched: [], unmatched: [] };
     const heads = table[0];
-    const editable = columns.filter((c) => !c.computed);
+    const editable = columns.filter((c) => !c.computed && !c.calc);
     const map = [];
     const matched = [];
     const unmatched = [];
@@ -135,6 +135,150 @@
       return o;
     });
     return { rows, matched, unmatched };
+  }
+
+  /* ---------- turf moisture files (meter / USB exports) ---------- */
+  function normalizeTime(s) {
+    const m = /^(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?\s*([AaPp][Mm])?$/.exec(String(s === null || s === undefined ? '' : s).trim());
+    if (!m) return '';
+    let h = +m[1];
+    const min = +m[2];
+    if (m[3]) {
+      if (h < 1 || h > 12) return '';
+      h = (h % 12) + (/p/i.test(m[3]) ? 12 : 0);
+    }
+    return h > 23 || min > 59 ? '' : pad(h) + ':' + pad(min);
+  }
+  // Splits "6/12/2026 2:03 PM" or "2026-06-12T14:03:00" into an ISO date and HH:MM; either part may be blank.
+  function splitDateTime(s) {
+    const t = String(s === null || s === undefined ? '' : s).trim();
+    const m = /^(\S+?)[ T]+(\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:[AaPp][Mm])?)$/.exec(t);
+    return m ? { date: normalizeDate(m[1]), time: normalizeTime(m[2]) } : { date: normalizeDate(t), time: '' };
+  }
+  // Decimal degrees, optionally ending in N/S/E/W (S and W are negative). Returns { v, bad }.
+  function parseCoord(raw, max) {
+    let s = String(raw === null || raw === undefined ? '' : raw).trim();
+    if (!s) return { v: null, bad: false };
+    let hemi = '';
+    const h = /^(.*?)\s*([NSEWnsew])$/.exec(s);
+    if (h) { s = h[1]; hemi = h[2].toUpperCase(); }
+    const n = num(s);
+    if (n === null || Math.abs(n) > max) return { v: null, bad: true };
+    return { v: hemi === 'S' || hemi === 'W' ? -Math.abs(n) : hemi ? Math.abs(n) : n, bad: false };
+  }
+  const MOISTURE_FIELDS = [
+    ['date', ['date', 'day', 'sampledate', 'datetime', 'timestamp', 'dateandtime']],
+    ['time', ['time', 'sampletime', 'timeofday']],
+    ['area', ['area', 'fieldarea', 'field', 'turfarea']],
+    ['loc', ['samplepoint', 'point', 'location', 'site', 'sample', 'sampleid', 'sampleno', 'plot', 'spot', 'label', 'name', 'id']],
+    ['lat', ['lat', 'latitude', 'gpslat', 'gpslatitude']],
+    ['lon', ['lon', 'lng', 'long', 'longitude', 'gpslon', 'gpslong', 'gpslongitude']],
+    ['depth', ['depth', 'depthin', 'depthinches', 'sampledepth', 'probedepth']],
+    ['r1', ['reading1', 'reading1vwc', 'r1', 'vwc', 'vwc1', 'moisture', 'soilmoisture', 'watercontent', 'volumetricwatercontent', 'theta']],
+    ['r2', ['reading2', 'reading2vwc', 'r2', 'vwc2']],
+    ['r3', ['reading3', 'reading3vwc', 'r3', 'vwc3']],
+    ['method', ['method']],
+    ['obs', ['observation', 'obs', 'turfcondition']],
+    ['tech', ['tech', 'technician', 'operator', 'collectedby']],
+    ['notes', ['notes', 'note', 'comments', 'comment', 'remarks']]
+  ];
+  // Reads a CSV / TXT meter export into Turf Moisture log rows. The header row may follow a few lines of meter information.
+  // opts: { area, method, source } fill blank cells. Needs a date column and a moisture (VWC) column.
+  function parseMoistureFile(text, opts) {
+    opts = opts || {};
+    const lookup = {};
+    MOISTURE_FIELDS.forEach((f) => f[1].forEach((n) => { lookup[n] = f[0]; }));
+    let best = null;
+    [undefined, ',', '\t', ';'].forEach((d) => {
+      const table = parseCsv(text, d);
+      for (let i = 0; i < Math.min(table.length, 30); i++) {
+        const map = [];
+        const used = {};
+        table[i].forEach((h, idx) => {
+          const k = lookup[normHeader(h)];
+          if (k && !used[k]) { used[k] = true; map[idx] = k; }
+        });
+        if (used.date && used.r1) {
+          const n = Object.keys(used).length;
+          if (!best || n > best.n) best = { n, table, i, map };
+          break;
+        }
+      }
+    });
+    const out = { rows: [], matched: [], ignored: [], total: 0, noDate: 0, noReading: 0, badReadings: 0, badCoords: 0, fractionLike: false, error: '' };
+    if (!best) {
+      out.error = 'No header row with a date column and a moisture (VWC) column was found.';
+      return out;
+    }
+    const { table, i, map } = best;
+    table[i].forEach((h, idx) => { if (map[idx]) out.matched.push({ header: String(h).trim(), key: map[idx] }); else if (String(h).trim()) out.ignored.push(String(h).trim()); });
+    let maxReading = 0;
+    table.slice(i + 1).forEach((cells) => {
+      out.total++;
+      const raw = {};
+      map.forEach((k, idx) => { if (k) raw[k] = String(cells[idx] === undefined ? '' : cells[idx]).trim(); });
+      const dt = splitDateTime(raw.date);
+      if (!dt.date) { out.noDate++; return; }
+      const row = { date: dt.date, time: normalizeTime(raw.time) || dt.time };
+      let any = false;
+      ['r1', 'r2', 'r3'].forEach((k) => {
+        const n = num(String(raw[k] || '').replace(/%/g, ''));
+        if (n === null) { if (raw[k]) out.badReadings++; return; }
+        if (n < 0 || n > 100) { out.badReadings++; return; }
+        row[k] = n;
+        any = true;
+        maxReading = Math.max(maxReading, n);
+      });
+      if (!any) { out.noReading++; return; }
+      const la = parseCoord(raw.lat, 90);
+      const lo = parseCoord(raw.lon, 180);
+      if (la.v !== null && lo.v !== null) { row.lat = la.v; row.lon = lo.v; } else if (la.bad || lo.bad || (la.v === null) !== (lo.v === null)) out.badCoords++;
+      const d = num(raw.depth);
+      if (d !== null && d >= 0) row.depth = d;
+      ['area', 'loc', 'method', 'obs', 'tech', 'notes'].forEach((k) => { if (raw[k]) row[k] = raw[k].slice(0, 300); });
+      if (!row.area && opts.area) row.area = opts.area;
+      if (!row.method && opts.method) row.method = opts.method;
+      if (!row.notes && opts.source) row.notes = 'Imported from ' + String(opts.source).slice(0, 120);
+      out.rows.push(row);
+    });
+    out.fractionLike = out.rows.length > 0 && maxReading > 0 && maxReading <= 1;
+    return out;
+  }
+  const moistureKey = (r) => [r.date, r.time || '', String(r.area || '').trim().toLowerCase(), String(r.loc || '').trim().toLowerCase(),
+    r.lat === undefined ? '' : r.lat, r.lon === undefined ? '' : r.lon, num(r.depth), num(r.r1), num(r.r2), num(r.r3)].join('|');
+  // Splits new rows into those not yet in the log and exact repeats (so loading the same file twice adds nothing).
+  function dedupeMoisture(newRows, existing) {
+    const seen = new Set((existing || []).map(moistureKey));
+    const fresh = [];
+    let duplicates = 0;
+    newRows.forEach((r) => {
+      const k = moistureKey(r);
+      if (seen.has(k)) { duplicates++; return; }
+      seen.add(k);
+      fresh.push(r);
+    });
+    return { fresh, duplicates };
+  }
+  function distanceM(lat1, lon1, lat2, lon2) {
+    const rad = Math.PI / 180;
+    const dLat = (lat2 - lat1) * rad;
+    const dLon = (lon2 - lon1) * rad;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+    return 2 * 6371008.8 * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+  // Counts log rows with a usable sample location, an incomplete or impossible one, and ones far from a centre point (often a sign typo).
+  function locationCheck(rows, center, farM) {
+    const out = { withLoc: 0, incomplete: 0, invalid: 0, far: 0 };
+    (rows || []).forEach((r) => {
+      const la = num(r.lat);
+      const lo = num(r.lon);
+      if (la === null && lo === null) return;
+      if (la === null || lo === null) { out.incomplete++; return; }
+      if (Math.abs(la) > 90 || Math.abs(lo) > 180) { out.invalid++; return; }
+      out.withLoc++;
+      if (center && num(center.lat) !== null && num(center.lon) !== null && distanceM(la, lo, center.lat, center.lon) > farM) out.far++;
+    });
+    return out;
   }
 
   /* ---------- turf, soil and irrigation math ---------- */
@@ -237,7 +381,7 @@
     return v;
   }
 
-  /* ---------- soil water balance (WeatherTRAK-style depletion model, simplified) ---------- */
+  /* ---------- soil water balance (depletion model, simplified) ---------- */
   // days: [{date, et0, rain}] ascending. Irrigation is scheduled when depletion reaches MAD and refills the root zone.
   function waterBalance(days, p) {
     const awIn = num(p.awIn);
@@ -550,7 +694,14 @@
     return { gal, et0, rain, etDays: days.filter((r) => num(r.et0) !== null).length, zonesUsed };
   }
 
-  // Equipment-register rows built from the Atlas GeoJSON. Valve size comes from the site owner (1.5 in.); the Atlas size field is quoted in the note when it differs.
+  // Fixed reference date for the whole irrigation system (site owner: installed 01/01/2020).
+  const INSTALL_DATE = '2020-01-01';
+  const ICV_SIZE = '2"';
+
+  // Equipment-register rows built from the Atlas GeoJSON. Valve size comes from the site owner (2 in. for every ICV); the Atlas size field is quoted in the note when it differs.
+  function icvNote(atlas) {
+    return atlas && atlas !== ICV_SIZE ? 'Size ' + ICV_SIZE + ' per the site owner. The Atlas size field lists ' + atlas + '.' : 'Size ' + ICV_SIZE + ' per the site owner; matches the Atlas size field.';
+  }
   function atlasEquipment(heads, components) {
     const props = (fc) => ((fc && fc.features) || []).map((f) => Object.assign({}, f.properties, { _c: f.geometry && f.geometry.coordinates }));
     const where = (c) => (c && c.length >= 2 ? 'Atlas ' + Number(c[1]).toFixed(6) + ', ' + Number(c[0]).toFixed(6) : '');
@@ -564,8 +715,8 @@
     comps.filter((p) => /ICV/i.test(p.Component || '')).sort((a, b) => zoneNo(a['System Data']) - zoneNo(b['System Data'])).forEach((p) => {
       const atlas = String(p.Size || '').trim();
       rows.push({
-        item: 'ICV – ' + p['System Data'], type: 'Zone valve', zone: p['System Data'], qty: 1, size: '1.5"', make: 'Hunter ICV', location: where(p._c), condition: 'Unknown',
-        notes: atlas && atlas !== '1.5"' ? 'Atlas size field says ' + atlas + '; the site owner states 1.5" ICV valves. Need Verified.' : 'Size matches the Atlas size field.'
+        item: 'ICV – ' + p['System Data'], type: 'Zone valve', zone: p['System Data'], qty: 1, size: ICV_SIZE, make: 'Hunter ICV', location: where(p._c), condition: 'Unknown',
+        notes: icvNote(atlas)
       });
     });
     const grouped = (test, build) => {
@@ -595,9 +746,25 @@
     return rows;
   }
 
+  // One-time fix for registers saved before the valve size was set to 2": returns the number of rows changed.
+  function migrateIcvSize(rows) {
+    let n = 0;
+    (rows || []).forEach((r) => {
+      if (r.type !== 'Zone valve' || r.make !== 'Hunter ICV' || String(r.size || '').trim() !== '1.5"') return;
+      r.size = ICV_SIZE;
+      const note = String(r.notes || '');
+      const m = /^Atlas size field says ([^;]+);/.exec(note);
+      if (m) r.notes = icvNote(m[1].trim());
+      else if (/^Size matches the Atlas size field/.test(note)) r.notes = icvNote('1.5"');
+      n++;
+    });
+    return n;
+  }
+
   return {
-    GAL_PER_IN_FT2, num, round, todayIso, normalizeDate, addDays, daysBetween, daysInMonth,
-    csvCell, toCsv, parseCsv, csvToObjects,
+    GAL_PER_IN_FT2, INSTALL_DATE, ICV_SIZE, migrateIcvSize,
+    num, round, todayIso, normalizeDate, addDays, daysBetween, daysInMonth,
+    csvCell, toCsv, parseCsv, csvToObjects, normalizeTime, splitDateTime, parseMoistureFile, moistureKey, dedupeMoisture, distanceM, locationCheck,
     DEFAULT_SPECIES, kcTableFrom, blendComponents, blendPctTotal, blendKc, findBlend, zoneDerived,
     cropEt, gallonsToInches, inchesToGallons, precipRate, availableWater, runtimeMinutes, maxCycleMinutes, cycleSoak,
     distributionUniformity, parseReadings, canDepthIn, waterBalance,

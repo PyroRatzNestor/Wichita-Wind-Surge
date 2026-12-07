@@ -11,7 +11,6 @@
 <body>
 <header id="siteHeader"></header>
 <main>
-  <div id="draft"></div>
   <div class="btns noprint">
     <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
     <button type="button" class="b g" data-print="all">Print all tabs</button>
@@ -39,7 +38,7 @@
       <tr><td><b>Flow deviation</b></td><td>= (measured − expected) ÷ expected × 100</td><td>(55 − 48) ÷ 48 = +15%</td></tr>
       <tr><td><b>Units</b></td><td>1 in = 25.4 mm · 1 acre-inch = 27,154 gal · 1 ft³ = 7.48 gal</td><td>ET0 of 5 mm = 0.20 in</td></tr>
     </table></div>
-    <div class="info"><b>Where the numbers come from:</b> precipitation rate, gallons per inch and unit conversions are standard irrigation arithmetic. The max-cycle formula and the 100% effective-rain default are planning rules of thumb, not manufacturer settings (<span class="nv">Need Verified</span>). 50% MAD and the 30-minute default between cycles come from the HydroPoint WeatherTRAK Smart Yard manual.</div>
+    <div class="info"><b>Where the numbers come from:</b> precipitation rate, gallons per inch and unit conversions are standard irrigation arithmetic. The max-cycle formula and the 100% effective-rain default are planning rules of thumb, not manufacturer settings (<span class="nv">Need Verified</span>). 50% MAD is a common starting value.</div>
     </div>
   </section>
 
@@ -53,7 +52,7 @@
       <tr><td><b>AWHC</b></td><td>Available water holding capacity: how much plant-available water a soil holds, in inches of water per foot of soil.</td></tr>
       <tr><td><b>Field capacity</b></td><td>The wettest the soil stays once extra water has drained away.</td></tr>
       <tr><td><b>Wilting point</b></td><td>Soil moisture so low that the plant cannot take up more water.</td></tr>
-      <tr><td><b>MAD</b></td><td>Management allowed depletion: the share of available water the turf may use before irrigation. WeatherTRAK usually uses 50%.</td></tr>
+      <tr><td><b>MAD</b></td><td>Management allowed depletion: the share of available water the turf may use before irrigation. 50% is a common starting value.</td></tr>
       <tr><td><b>Soil depletion</b></td><td>The amount of water removed from the root zone since it was last full. ET increases it; rain and irrigation reduce it.</td></tr>
       <tr><td><b>VWC</b></td><td>Volumetric water content: the share of the soil volume that is water, in %. What most soil-moisture meters and in-ground sensors report.</td></tr>
       <tr><td><b>DU</b></td><td>Distribution uniformity: how evenly a zone applies water. Low DU means wet and dry spots in the same zone.</td></tr>
@@ -111,13 +110,6 @@
       <b>Controllers</b>
       <ul>
         <li><a href="https://www.hunterindustries.com/" target="_blank" rel="noopener noreferrer">Hunter Industries</a> (maker of the ACC2 controller, ICV valves and ICD decoders; manuals for the installed models are also in <a href="records.html#docs">Records → Site documents</a>).</li>
-        <li>For comparison with the WeatherTRAK and Baseline features this portal borrows ideas from:</li>
-      </ul>
-      <ul>
-        <li><a href="https://www.manualslib.com/manual/2193561/Hydropoint-Weathertrak-Smart-Yard.html" target="_blank" rel="noopener noreferrer">HydroPoint WeatherTRAK Smart Yard owner’s manual</a>.</li>
-        <li><a href="https://hydropoint.my.site.com/s/article/Programming-the-WeatherTRAK-ET-Pro2-in-Automated-by-WeatherTRAK-Mode" target="_blank" rel="noopener noreferrer">Programming the WeatherTRAK ET Pro2 in Automated mode</a>.</li>
-        <li><a href="https://www.manualshelf.com/manual/baseline-systems/basestation-3200/owner-s-manual-english.html" target="_blank" rel="noopener noreferrer">Baseline BaseStation 3200 owner’s manual</a>.</li>
-        <li><a href="https://www.rainbird.com/sites/default/files/media/documents/2024-08/golf_central_control_brochure_8_0.pdf" target="_blank" rel="noopener noreferrer">Rain Bird golf central control brochure</a>.</li>
       </ul>
       <b>Turf and water management</b>
       <ul>
@@ -125,7 +117,7 @@
         <li><a href="https://www.usga.org/content/usga/home-page/course-care/green-section-record/63/issue-09/site-specific-irrigation-scheduling.html" target="_blank" rel="noopener noreferrer">USGA Green Section Record: Site-Specific Irrigation Scheduling</a>.</li>
         <li><a href="https://maweb.org/sports-turf-irrigation/" target="_blank" rel="noopener noreferrer">MAWEB: Sports Turf Irrigation Tips</a> (Kc ranges and DU targets for sports turf).</li>
       </ul>
-      <div class="warn"><b>About these sources:</b> the controller documents above are public manuals for specific products and may differ from the models installed at the ballpark. This portal is a first draft; every value still needs to be checked against the real equipment, the turf manager’s knowledge and local rules.</div>
+      <div class="warn"><b>About these sources:</b> the Hunter links are general product pages and may differ from the models installed at the ballpark. Every value in this portal still needs to be checked against the real equipment, the turf manager’s knowledge and local rules.</div>
     </div></div>
   </section>
 </main>
@@ -135,7 +127,6 @@
 (function () {
   const W = WWS;
   W.shell('reference', 'Reference', 'Formulas · glossary · SFMA bulletins · contacts · links');
-  document.querySelector('#draft').innerHTML = W.draftBanner();
 
   const HUB = 'https://www.sportsfieldmanagement.org/knowledge_center/stmas-technical-education-bulletins/';
   const CREW = 'Grounds crew', MGT = 'Management';

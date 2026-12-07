@@ -11,7 +11,6 @@
 <body>
 <header id="siteHeader"></header>
 <main>
-  <div id="draft"></div>
   <div class="btns noprint">
     <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
     <button type="button" class="b g" data-print="all">Print all tabs</button>
@@ -26,7 +25,7 @@
     <div class="card"><div class="info">
       Everything on the irrigation system, with an optional service date and next-due date; the table flags anything overdue. The register starts with the controller, valves, couplers and heads from the Atlas map. Use <b>Load Atlas equipment</b> to add anything missing; it never overwrites a row you already have.
       <div class="btns noprint" style="margin-top:8px"><button type="button" class="b go" id="loadAtlas">Load Atlas equipment</button><span class="msg" id="atlasMsg" style="margin-left:8px"></span></div>
-      <div class="na"><b>Still Need Verified:</b> ICD-100 decoder quantity and addresses, valve sizes (Atlas lists 10 ICVs as 2"; the site owner states 1.5"), who owns and tests the municipal backflow, the city meter number, and whether there is a master valve, flow sensor, rain sensor or weather station.</div>
+      <div class="na"><b>Still Need Verified:</b> ICD-100 decoder quantity and addresses, who owns and tests the municipal backflow, the city meter number, and whether there is a master valve, flow sensor, rain sensor or weather station. <b>Fixed facts:</b> every ICV is 2" and the whole system was installed 01/01/2020 (the Installed column is locked to that date).</div>
     </div></div>
     <div class="card" id="equipment"></div>
   </section>
@@ -67,8 +66,14 @@
 (function () {
   const W = WWS, C = W.C;
   W.shell('irrigation', 'Irrigation – Maintenance & Reference', 'Hunter ACC2 · ICV valves · ICD-100 decoders · city water · checklists and completed runs');
-  document.querySelector('#draft').innerHTML = W.draftBanner();
   const $ = (s) => document.querySelector(s);
+
+  // Registers saved before the valve size was set to 2" are fixed once.
+  if (!W.store.get('irr.icv2in', false)) {
+    const saved = W.store.get('irr.equipment', null);
+    if (saved) { C.migrateIcvSize(saved); W.store.set('irr.equipment', saved); }
+    W.store.set('irr.icv2in', true);
+  }
 
   const today = C.todayIso();
   const eq = W.dataTable($('#equipment'), {
@@ -84,7 +89,7 @@
       { key: 'make', label: 'Make / model', type: 'text' },
       { key: 'location', label: 'Location', type: 'text' },
       { key: 'serial', label: 'Serial / tag', type: 'text' },
-      { key: 'installed', label: 'Installed', type: 'date' },
+      { key: 'installed', label: 'Installed', title: 'Whole system installed 01/01/2020 (fixed reference date)', calc: () => ({ v: C.INSTALL_DATE, text: C.INSTALL_DATE }) },
       { key: 'serviced', label: 'Last service', type: 'date' },
       { key: 'due', label: 'Next due', type: 'date' },
       { key: 'status', label: 'Due status', calc: (r) => {
@@ -103,7 +108,7 @@
     const rows = W.store.get('irr.equipment', []);
     const sum = (t) => rows.filter((r) => r.type === t).reduce((s, r) => s + (C.num(r.qty) === null ? 1 : C.num(r.qty)), 0);
     const kpi = (v, l) => '<div class="kpi"><b>' + W.esc(v) + '</b><span>' + W.esc(l) + '</span></div>';
-    $('#glance').innerHTML = kpi('Hunter ACC2', 'Controller') + kpi('Hunter ICV · 1.5"', 'Zone valves (' + sum('Zone valve') + ' in register; size per site owner)') +
+    $('#glance').innerHTML = kpi('Hunter ACC2', 'Controller') + kpi('Hunter ICV · 2"', 'Zone valves (' + sum('Zone valve') + ' in register)') +
       kpi('Hunter ICD-100', 'Decoders (quantity Need Verified)') + kpi('City water', 'Supply, with a municipal backflow') + kpi(String(sum('Sprinkler heads')), 'Heads in register (Atlas)');
   }
   glance();

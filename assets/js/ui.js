@@ -75,20 +75,20 @@
     ['et', 'et-data.html', 'ET Data'], ['moisture', 'moisture.html', 'Turf Moisture'], ['records', 'records.html', 'Records & Site Data'],
     ['programming', 'programming.html', 'Programming'], ['reference', 'reference.html', 'Reference']
   ];
+  const VERSION = '1.0';
   function shell(pageId, title, subtitle) {
     const p = profile.get();
     const h = $('#siteHeader');
     h.className = 'site';
     h.innerHTML = '<div class="header-row"><div class="brand"><h1>' + esc(title) + '</h1><small>' + esc(subtitle || '') + '</small></div>' +
-      '<img class="brand-logo" src="assets/logo.png" alt="' + esc(p.team) + ' logo"></div>' +
+      '<div class="head-right"><span class="ver" title="Portal version">Version ' + esc(VERSION) + '</span>' +
+      '<img class="brand-logo" src="assets/logo.png" alt="' + esc(p.team) + ' logo"></div></div>' +
       '<nav class="site">' + PAGES.map((x) => '<a href="' + x[1] + '"' + (x[0] === pageId ? ' class="on" aria-current="page"' : '') + '>' + esc(x[2]) + '</a>').join('') + '</nav>' +
       '<div class="print-only" style="padding:4px 16px;font-size:.8rem">' + esc(p.team) + ' · ' + esc(p.facility) + ' · printed <span id="printedAt"></span></div>';
     const logo = $('.brand-logo', h);
     logo.addEventListener('error', () => logo.remove());
     document.title = title + ' – ' + p.team;
   }
-  const draftBanner = () => '<div class="na"><b>FIRST DRAFT.</b> Built from the Branch checklist model and public WeatherTRAK, Baseline and sports-turf references. The Atlas asset locations are site-verified; other site details still need confirmation at ' + esc(profile.get().facility) +
-    '. Items tagged <span class="tag v">VERIFY</span> or marked <span class="nv">Need Verified</span> must be confirmed on site. Data you enter stays in <b>this browser only</b> – use Home → Backup to keep a copy.</div>';
 
   function initTabs() {
     const panels = $$('.panel[data-tab]');
@@ -351,7 +351,13 @@
       rows: () => rows,
       refresh() { rows = store.get(cfg.key, []); render(); },
       render,
-      upsert
+      upsert,
+      add(list) {
+        list.forEach((r) => rows.push(Object.assign({ _id: uid() }, r)));
+        save();
+        render();
+        return list.length;
+      }
     };
   }
 
@@ -527,7 +533,7 @@
   }
 
   window.WWS = {
-    C, store, profile, esc, $, $$, uid, fmt, fmtInt, unique, shell, draftBanner, initTabs, download, downloadCsv, printPage,
+    C, store, profile, esc, $, $$, uid, fmt, fmtInt, unique, shell, VERSION, initTabs, download, downloadCsv, printPage,
     dataTable, checklist, barChart, lineChart, exportAll, importAll, kcTable, areas, zoneLabels, blendNames, DEFAULT_AREAS
   };
 })();

@@ -1,13 +1,12 @@
 /* Checklist content for irrigation.html. Prefix "ADDED:" = recording/verification aid, "VERIFY:" = needs site confirmation.
    Steps are general practice written for a ballpark; none has been verified against the installed equipment. */
 window.WWS_CHECKLISTS = (function () {
-  const BASELINE = 'Baseline BaseStation 3200 owner’s manual (soak cycles, soil-moisture lower/upper limits, flow monitoring)';
-  const WT = 'HydroPoint WeatherTRAK Smart Yard owner’s manual (root depth, 30-minute default between cycles, 50% MAD depletion model)';
+  const SOAK = 'General practice: split run time into short cycles with soak periods between them to prevent runoff (set per soil and slope)';
   const job = [
     { k: 'date', label: 'Date', type: 'date' },
     { k: 'tech', label: 'Technician / crew' },
     { k: 'context', label: 'Day type', options: ['Home game day', 'Off day', 'Practice / BP', 'Event (non-baseball)', 'Maintenance window'] },
-    { k: 'controller', label: 'Controller', options: ['Hunter ACC2', 'WeatherTRAK', 'Baseline', 'Other / mixed'] },
+    { k: 'controller', label: 'Controller', options: ['Hunter ACC2', 'Other / mixed'] },
     { k: 'forecast', label: 'Forecast / conditions' },
     { k: 'rain', label: 'Rain gauge, last 24 h (in)', type: 'number' },
     { k: 'meter', label: 'Water meter read (at start)' }
@@ -50,7 +49,7 @@ window.WWS_CHECKLISTS = (function () {
         ] },
         { id: 'wk1', title: '1. Field operation', items: [
           { t: 'Run each zone for 1–2 minutes (manual start or program test) and watch the heads: arc, rotation, pop-up, clogged or missing nozzles, leaks. Log problem zones.' },
-          { t: 'VERIFY: If a master valve and flow sensor are installed, check that flow reads zero with all zones off, and compare zone flow with expected (Water Audits → Flow check).', n: 'Neither a master valve nor a flow sensor appears in the Atlas component data. Confirm whether the site has them.', s: BASELINE },
+          { t: 'VERIFY: If a master valve and flow sensor are installed, check that flow reads zero with all zones off, and compare zone flow with expected (Water Audits → Flow check).', n: 'Neither a master valve nor a flow sensor appears in the Atlas component data. Confirm whether the site has them.' },
           { t: 'ADDED: Read the water meter and log it in Water Audits → Meter readings.' },
           { t: 'Clean the weather station / rain sensor and check that readings are plausible against the nearest NWS or Mesonet station.' },
           { t: 'ADDED: Review the last 7 days of moisture readings against the target limits.' }
@@ -63,8 +62,8 @@ window.WWS_CHECKLISTS = (function () {
       sections: [
         { id: 'mo0', title: '0. Programs and data', items: [
           { t: 'ADDED: Back up / export the controller programs and store the file reference in Records → Site documents.' },
-          { t: 'Review soak / cycle settings against what you see on the field (puddling, runoff, dry spots). Adjust and log changes.', s: BASELINE + '; ' + WT },
-          { t: 'ADDED: Review zone data (root depth, MAD, precipitation rate, efficiency, Kc) against observed performance. Update the zone sheet and log the reason.', s: WT },
+          { t: 'Review soak / cycle settings against what you see on the field (puddling, runoff, dry spots). Adjust and log changes.', s: SOAK },
+          { t: 'ADDED: Review zone data (root depth, MAD, precipitation rate, efficiency, Kc) against observed performance. Update the zone sheet and log the reason.' },
           { t: 'ADDED: Compare this month’s water use with the budget and the ET estimate (Water Audits → Budget vs actual). Write down the reason for any large variance.' },
           { t: 'ADDED: If the grass blend changed (overseeding, sod), update the turf blend on Programming.' }
         ] },
@@ -72,15 +71,15 @@ window.WWS_CHECKLISTS = (function () {
           { t: 'ADDED: Catch-can (distribution uniformity) test on a rotating sample of zones, or a nozzle / arc / head-height check. Log results in Water Audits.', s: 'MAWEB, “Sports Turf Irrigation Tips” – DU ≥ 80% good, ≥ 85% for championship fields (general guidance, not a standard)' },
           { t: 'ADDED: Look at the municipal backflow assembly for leaks, damage or a missing tag, and check the test due date in Records → Site documents. Report problems to whoever owns and tests it.', n: 'Do not adjust or repair the assembly. Who owns, tests and services it is Need Verified.' },
           { t: 'ADDED: Check filters / strainers (if any) for debris and leaks.' },
-          { t: 'VERIFY: Open the Hunter ICV valve boxes on a rotating basis (15 valves in the Atlas data): look for leaks at the valve, standing water, and damaged decoder or solenoid splices.', n: 'Atlas lists 15 ICV valves, 5 as 1.5" and 10 as 2". Confirm the valve sizes on site.' },
+          { t: 'Open the Hunter ICV valve boxes on a rotating basis (15 valves in the Atlas data): look for leaks at the valve, standing water, and damaged decoder or solenoid splices.', n: 'All 15 ICV valves are 2" per the site owner (the Atlas size field lists 5 of them as 1.5").' },
           { t: 'VERIFY: Inspect valve boxes: lids, standing water, splice condition. Check the surge protection on the two-wire path.', n: 'This field uses a two-wire (decoder) system. Surge-protector locations are Need Verified.' },
-          { t: 'Check soil-moisture sensors / handheld meter against a known reference and re-set limits if needed.', s: BASELINE + ' – set the lower limit at the maximum allowable depletion level, just before the turf begins to stress' }
+          { t: 'Check soil-moisture sensors / handheld meter against a known reference and re-set limits if needed.', s: 'General practice – set the lower limit at the maximum allowable depletion level, just before the turf begins to stress' }
         ] }
       ]
     },
     {
       id: 'startup', title: 'Spring start-up', jobFields: job,
-      desc: '<div class="added">Return the system to service after winter. Do not start before the freeze risk has passed (VERIFY: Wichita freeze dates). Record each zone’s flow as a baseline for later flow checks.</div>',
+      desc: '<div class="added">Return the system to service after winter. Do not start before the freeze risk has passed (VERIFY: Wichita freeze dates). Record each zone’s flow as a reference for later flow checks.</div>',
       sections: [
         { id: 'su0', title: '0. Before pressurising', items: [
           { t: 'Check the NWS Wichita forecast. Do not pressurise the system while freezing temperatures are forecast.', s: 'weather.gov/ict (NWS Wichita)' },
@@ -90,14 +89,14 @@ window.WWS_CHECKLISTS = (function () {
         ] },
         { id: 'su1', title: '1. Pressurise and test', items: [
           { t: 'Open the supply valve slowly and fill the mainline slowly to avoid water hammer. Check for leaks at the backflow, mainline, valve boxes and couplers. Do not adjust the municipal backflow assembly.' },
-          { t: 'Run each zone one at a time. Check coverage, heads, pressure and leaks, and that the station’s decoder responds. Record each zone’s flow (GPM) in Water Audits → GPM calculator or Flow check as the season baseline.', s: BASELINE + ' – flow monitoring compares actual flow with expected' },
+          { t: 'Run each zone one at a time. Check coverage, heads, pressure and leaks, and that the station’s decoder responds. Record each zone’s flow (GPM) in Water Audits → GPM calculator or Flow check as the season reference flow.', s: 'General practice – flow monitoring compares actual flow with expected' },
           { t: 'VERIFY: Test any master valve, flow sensor and rain sensor that are installed.', n: 'None is in the Atlas component data. Confirm what the site has.' },
           { t: 'ADDED: Read the water meter and record the start-of-season read.' }
         ] },
         { id: 'su2', title: '2. Controller and data', items: [
           { t: 'Verify the Hunter ACC2 date, time and season. Load or check the saved programs; confirm seasonal adjust / water budget and water window.' },
-          { t: 'ADDED: Review the zone sheet for the new season: precipitation rate, root depth, MAD, efficiency, turf blend.', s: WT },
-          { t: 'ADDED: Reset moisture target limits if the rootzone or turf changed. Log baseline moisture readings after the first full irrigation.' },
+          { t: 'ADDED: Review the zone sheet for the new season: precipitation rate, root depth, MAD, efficiency, turf blend.' },
+          { t: 'ADDED: Reset moisture target limits if the rootzone or turf changed. Log starting moisture readings after the first full irrigation.' },
           { t: 'ADDED: Record unresolved issues, repairs needed and sign-off.' }
         ] }
       ]

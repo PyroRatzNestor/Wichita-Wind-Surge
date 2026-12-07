@@ -20,7 +20,6 @@
 <body>
 <header id="siteHeader"></header>
 <main>
-  <div id="draft"></div>
   <div class="btns noprint">
     <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
     <button type="button" class="b g" data-print="all">Print all tabs</button>
@@ -84,7 +83,6 @@
   const $ = (s) => document.querySelector(s);
   const today = C.todayIso();
   W.shell('records', 'Records & Site Data', 'Physical repairs · Atlas site map · site documents');
-  $('#draft').innerHTML = W.draftBanner();
 
   const dueCalc = (r) => {
     const d = C.normalizeDate(r.due);

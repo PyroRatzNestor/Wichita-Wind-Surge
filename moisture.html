@@ -11,7 +11,6 @@
 <body>
 <header id="siteHeader"></header>
 <main>
-  <div id="draft"></div>
   <div class="btns noprint">
     <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
     <button type="button" class="b g" data-print="all">Print all tabs</button>
@@ -20,28 +19,40 @@
 
   <section class="panel" data-tab="log" data-label="Moisture log">
     <div class="card"><div class="info">
-      Record soil-moisture readings at the same sample points and depth each time so they can be compared over time. Enter up to three readings per spot as <b>volumetric water content (VWC %)</b>; the table averages them and compares the average with the area’s target range from the <b>Targets</b> tab. Qualitative checks (probe, feel, visual stress) can be recorded in the observation and notes columns.
+      Record soil-moisture readings at the same sample points and depth each time so they can be compared over time. Enter up to three readings per spot as <b>volumetric water content (VWC %)</b>; the table averages them and compares the average with the area’s target range from the <b>Targets</b> tab. Qualitative checks (probe, feel, visual stress) can be recorded in the observation and notes columns. <b>Latitude and longitude</b> are optional: type decimal degrees from the meter’s GPS or a phone map (for example 37.6814 and -97.3458; west longitudes are negative) so the exact sample spot can be found again.
       <div class="added">USGA’s site-specific scheduling article says to track soil-moisture readings over time, learn how the turf looks and performs at different moisture levels, and build irrigation thresholds from that. A threshold can differ between locations and change over a season, so the targets here are blank until you set them.
         <div class="src">Source: USGA Green Section Record, “Site-Specific Irrigation Scheduling”.</div></div>
     </div></div>
     <div class="card" id="log"></div>
+    <div class="card noprint" id="loadCard"><h2>Load readings from a CSV or USB file <span>meter export</span></h2><div class="body">
+      <p class="muted" style="margin:0 0 8px">Plug the USB drive (or the meter, if it appears as a drive) into this computer, choose its CSV file below and check the preview before anything is added. The file is read inside your browser and is not uploaded anywhere. A web page cannot talk to a USB device directly, so the file has to be picked from the drive. It needs a <b>date</b> column and a <b>moisture (VWC %)</b> column; time, field area, sample point, latitude, longitude, depth, readings 2 and 3, method, observation, tech and notes are used when present. Loading the same file twice adds nothing.</p>
+      <div class="grid tight">
+        <label class="f">CSV or text file(s) from a USB drive or meter<input type="file" id="mFile" accept=".csv,.tsv,.txt,text/csv,text/plain" multiple></label>
+        <label class="f">Field area for rows without one<input type="text" id="mArea" list="mAreaList"></label>
+        <label class="f">Method for rows without one<select id="mMethod"><option>VWC probe</option><option>In-ground sensor</option><option>Soil probe / feel</option><option>Other</option></select></label>
+      </div>
+      <datalist id="mAreaList"></datalist>
+      <div class="btns" style="margin-top:8px"><button type="button" class="b s" id="mTemplate">Download a CSV template</button></div>
+      <div class="msg" id="mMsg" role="status" style="margin-top:6px"></div>
+      <div id="mPrev"></div>
+    </div></div>
   </section>
 
   <section class="panel" data-tab="targets" data-label="Targets">
     <div class="card"><div class="info">
-      Set a <b>lower limit</b> (irrigate below this) and an <b>upper limit</b> (stop above this) for each field area, the same idea as the soil-moisture limits in Baseline programs. Nothing here is pre-filled: the right numbers depend on the soil, sensor and turf. See “Setting your limits” below.
+      Set a <b>lower limit</b> (irrigate below this) and an <b>upper limit</b> (stop above this) for each field area, a common soil-moisture practice. Nothing here is pre-filled: the right numbers depend on the soil, sensor and turf. See “Setting your limits” below.
       <div class="na"><b>No targets on file.</b> Until you enter limits, readings show “No target set”.</div>
     </div></div>
     <div class="card" id="targets"></div>
-    <div class="card"><h2>Setting your limits <span>Baseline-style, general practice</span></h2><div class="body">
+    <div class="card"><h2>Setting your limits <span>general practice</span></h2><div class="body">
       <ol>
         <li>Pick the sample depth and spots (for example the root-zone depth on the Programming zone sheet) and keep them the same every time.</li>
         <li><b>Upper limit:</b> irrigate or wait for rain until the area is well wetted and has drained, then take readings. That is about as wet as the area should be.</li>
-        <li><b>Lower limit:</b> let the area dry down while checking it daily. Write down the reading when the turf first shows stress (wilt, footprinting, blue-grey colour). Set the lower limit above that value, at the point of maximum allowable depletion, just before stress. The Baseline manual defines the lower limit the same way.</li>
+        <li><b>Lower limit:</b> let the area dry down while checking it daily. Write down the reading when the turf first shows stress (wilt, footprinting, blue-grey colour). Set the lower limit above that value, at the point of maximum allowable depletion, just before stress.</li>
         <li>Repeat in each area type (infield, outfield, berm, bullpens) and at different times of year; compare with the ET schedule and adjust.</li>
         <li><span class="nv">Need Verified:</span> sensor type and calibration, sample depth and the final limits, confirmed by the turf manager.</li>
       </ol>
-      <div class="src">Sources: Baseline Systems BaseStation 3200 owner’s manual (lower and upper soil-moisture limits and calibration); USGA Green Section Record, “Site-Specific Irrigation Scheduling”. Steps 1–4 are general practice, not a manufacturer procedure.</div>
+      <div class="src">Source: USGA Green Section Record, “Site-Specific Irrigation Scheduling”. Steps 1–4 are general practice. Confirm the limits with the turf manager.</div>
     </div></div>
   </section>
 
@@ -61,7 +72,6 @@
   const $ = (s) => document.querySelector(s);
   const today = C.todayIso();
   W.shell('moisture', 'Turf Moisture Test Logs', 'Readings · targets · trends by field area');
-  $('#draft').innerHTML = W.draftBanner();
 
   const key = (s) => String(s || '').trim().toLowerCase();
   const rowAvg = (r) => { const s = C.stats([r.r1, r.r2, r.r3]); return s ? s.mean : null; };
@@ -77,6 +87,8 @@
       { key: 'time', label: 'Time', type: 'time' },
       { key: 'area', label: 'Field area', type: 'text', suggest: W.areas },
       { key: 'loc', label: 'Sample point', type: 'text', title: 'e.g. 2nd base, deep CF, berm top' },
+      { key: 'lat', label: 'Latitude', type: 'number', step: 'any', aliases: ['lat', 'gps latitude'], title: 'Decimal degrees, north is positive (e.g. 37.6814)' },
+      { key: 'lon', label: 'Longitude', type: 'number', step: 'any', aliases: ['lng', 'long', 'gps longitude'], title: 'Decimal degrees, west is negative (e.g. -97.3458)' },
       { key: 'depth', label: 'Depth (in)', type: 'number' },
       { key: 'r1', label: 'Reading 1 (VWC %)', type: 'number' },
       { key: 'r2', label: 'Reading 2 (VWC %)', type: 'number' },
@@ -94,8 +106,97 @@
       { key: 'tech', label: 'Tech', type: 'text' },
       { key: 'notes', label: 'Notes', type: 'note' }
     ],
-    onChange: () => renderTrends()
+    onChange: () => renderTrends(),
+    summary: (rows) => {
+      const p = W.profile.get();
+      const c = C.locationCheck(rows, { lat: p.lat, lon: p.lon }, 2000);
+      const pill = (t) => ' <span class="pill bad">' + t + '</span>';
+      return (c.withLoc ? '<span class="muted">' + c.withLoc + ' reading' + (c.withLoc === 1 ? '' : 's') + ' with a sample location.</span>' : '') +
+        (c.incomplete ? pill(c.incomplete + ' with only one of latitude / longitude') : '') +
+        (c.invalid ? pill(c.invalid + ' with impossible coordinates (latitude ±90, longitude ±180)') : '') +
+        (c.far ? pill(c.far + ' more than 2 km from the ballpark – check for a missing minus sign on the longitude') : '');
+    }
   });
+
+  /* ---------- load a meter / USB file ---------- */
+  const mFile = $('#mFile'), mMsg = $('#mMsg'), mPrev = $('#mPrev');
+  const MAX_FILE = 5 * 1024 * 1024, MAX_ROWS = 20000, MAX_LOG_BYTES = 3500000;
+  let files = [];
+  let pending = null;
+  const say = (t, err) => { mMsg.textContent = t || ''; mMsg.className = 'msg' + (err ? ' err' : ''); };
+  $('#mAreaList').innerHTML = W.areas().map((a) => '<option value="' + esc(a) + '">').join('');
+  function preview() {
+    pending = null;
+    mPrev.innerHTML = '';
+    if (!files.length) return;
+    const opts = { area: $('#mArea').value.trim(), method: $('#mMethod').value };
+    const parts = files.map((f) => Object.assign({ name: f.name }, C.parseMoistureFile(f.text, Object.assign({ source: f.name }, opts))));
+    const all = [].concat(...parts.map((p) => p.rows));
+    const d = C.dedupeMoisture(all, log.rows());
+    const sum = (k) => parts.reduce((s, p) => s + p[k], 0);
+    let html = '<ul>' + parts.map((p) => '<li><b>' + esc(p.name) + '</b>: ' + (p.error ? '<span class="msg err">' + esc(p.error) + ' Needs a header row with Date and VWC columns (use the template).</span>' :
+      p.rows.length + ' usable of ' + p.total + ' row' + (p.total === 1 ? '' : 's')) + '</li>').join('') + '</ul>';
+    parts.filter((p) => !p.error).forEach((p) => {
+      html += '<div class="src">' + esc(p.name) + ' columns used: ' + esc(p.matched.map((m) => m.header + ' → ' + m.key).join(', ')) + (p.ignored.length ? '. Ignored: ' + esc(p.ignored.join(', ')) : '') + '</div>';
+    });
+    const warn = [];
+    if (sum('noDate')) warn.push(sum('noDate') + ' row(s) skipped: no readable date.');
+    if (sum('noReading')) warn.push(sum('noReading') + ' row(s) skipped: no moisture reading from 0 to 100.');
+    if (sum('badReadings')) warn.push(sum('badReadings') + ' reading(s) outside 0–100 or not numbers were left out.');
+    if (sum('badCoords')) warn.push(sum('badCoords') + ' row(s) had incomplete or impossible coordinates, so the location was left blank.');
+    if (parts.some((p) => p.fractionLike)) warn.push('Every reading is 1 or less. The log expects VWC in percent (for example 23.5, not 0.235), so check the meter’s units.');
+    if (d.duplicates) warn.push(d.duplicates + ' row(s) are already in the log and will not be added again.');
+    html += warn.map((w) => '<div class="warn">' + esc(w) + '</div>').join('');
+    if (!d.fresh.length) {
+      html += '<div class="msg">' + (all.length ? 'Nothing new to add.' : 'No usable rows found.') + '</div>';
+    } else {
+      html += '<div class="tablewrap"><table class="st"><tr><th>Date</th><th>Time</th><th>Area</th><th>Sample point</th><th>Lat</th><th>Lon</th><th>Depth</th><th>R1</th><th>R2</th><th>R3</th></tr>' +
+        d.fresh.slice(0, 5).map((r) => '<tr>' + ['date', 'time', 'area', 'loc', 'lat', 'lon', 'depth', 'r1', 'r2', 'r3'].map((k) => '<td>' + esc(r[k] === undefined ? '' : r[k]) + '</td>').join('') + '</tr>').join('') + '</table></div>' +
+        (d.fresh.length > 5 ? '<div class="muted">Showing the first 5 of ' + d.fresh.length + ' new rows.</div>' : '') +
+        '<div class="btns" style="margin-top:8px"><button type="button" class="b go" id="mAdd">Add ' + d.fresh.length + ' reading' + (d.fresh.length === 1 ? '' : 's') + ' to the log</button>' +
+        '<button type="button" class="b s" id="mCancel">Cancel</button></div>';
+      pending = d.fresh;
+    }
+    mPrev.innerHTML = html;
+    say(d.fresh.length ? 'Preview only: nothing has been added yet.' : '');
+  }
+  const readText = (f) => new Promise((resolve) => {
+    if (f.size > MAX_FILE) { resolve({ name: f.name, text: '', tooBig: true }); return; }
+    const rd = new FileReader();
+    rd.onload = () => resolve({ name: f.name, text: String(rd.result) });
+    rd.onerror = () => resolve({ name: f.name, text: '', failed: true });
+    rd.readAsText(f);
+  });
+  mFile.addEventListener('change', async () => {
+    const picked = Array.from(mFile.files || []);
+    mFile.value = '';
+    if (!picked.length) return;
+    say('Reading ' + picked.length + ' file' + (picked.length === 1 ? '' : 's') + '…');
+    const read = await Promise.all(picked.map(readText));
+    const bad = read.filter((f) => f.tooBig || f.failed);
+    files = read.filter((f) => !f.tooBig && !f.failed);
+    preview();
+    if (bad.length) say(bad.map((f) => f.name + (f.tooBig ? ' is larger than 5 MB' : ' could not be read')).join('; ') + '. Split or re-export it.', true);
+  });
+  $('#mArea').addEventListener('input', preview);
+  $('#mMethod').addEventListener('change', preview);
+  mPrev.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'mCancel') { files = []; pending = null; mPrev.innerHTML = ''; say('Cancelled. Nothing was added.'); return; }
+    if (b.id !== 'mAdd' || !pending) return;
+    const d = C.dedupeMoisture(pending, log.rows());
+    if (d.fresh.length > MAX_ROWS || JSON.stringify(log.rows().concat(d.fresh)).length > MAX_LOG_BYTES) {
+      say('That is too much data for this browser’s storage. Export a CSV of the current log, clear old readings or load a smaller file.', true);
+      return;
+    }
+    const n = log.add(d.fresh);
+    files = []; pending = null; mPrev.innerHTML = '';
+    say('Added ' + n + ' reading' + (n === 1 ? '' : 's') + ' to the moisture log' + (d.duplicates ? ' (' + d.duplicates + ' repeat' + (d.duplicates === 1 ? '' : 's') + ' skipped)' : '') + '.');
+  });
+  $('#mTemplate').addEventListener('click', () => W.downloadCsv('turf-moisture-template',
+    ['Date', 'Time', 'Field area', 'Sample point', 'Latitude', 'Longitude', 'Depth (in)', 'Reading 1 (VWC %)', 'Reading 2 (VWC %)', 'Reading 3 (VWC %)', 'Method', 'Notes'],
+    [['2026-06-12', '14:03', 'Infield turf', 'Second base', 37.6814, -97.3458, 4, 23.5, 24.1, 23.8, 'VWC probe', 'Example row – delete before loading']]));
 
   W.dataTable($('#targets'), {
     key: 'moist.targets', title: 'Target ranges by area', csvName: 'moisture-targets', pageSize: 100,
