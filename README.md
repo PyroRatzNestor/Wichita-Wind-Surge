@@ -4,7 +4,7 @@ Created for the Wichita Wind Surge AAA Team Stadium (Equity Bank Park, Wichita, 
 
 A one-stop, enclosed set of data sheets for irrigation maintenance and reference, water-usage audits, records, historical and predictive ET, and turf moisture test logs. It follows the checklist style of the Branch repos (Branch-367) and borrows the ideas behind WeatherTRAK and Baseline controller programming, applied to a ball field. **Every page can be exported to CSV or printed / saved as PDF.**
 
-> **FIRST DRAFT.** Everything specific to this site (controller type, turf species and blend, soil, water window, flow rates, targets) is marked **Need Verified** until someone measures it or reads it from the installed controller. Starting values are planning numbers, not recommendations.
+> **FIRST DRAFT.** Atlas asset locations are site-verified. Other site details, including turf, soil, water window, flow rates and targets, need confirmation. Starting values are planning numbers, not recommendations.
 
 ## Pages
 
@@ -17,6 +17,7 @@ A one-stop, enclosed set of data sheets for irrigation maintenance and reference
 | `water-audit.html` | Meter reads, budget vs actual, catch-can distribution uniformity, flow checks, audit checklist |
 | `moisture.html` | Turf moisture readings, targets per field area, trends |
 | `records.html` | Maintenance log, program changes, weather and events, documents and due dates, completed checklist runs |
+| `site-data.html` | Read-only Atlas asset-location diagram and inventory, original site files and equipment manuals |
 | `reference.html` | Formulas with worked examples, glossary, contacts, links and sources |
 
 Real sports turf is often a blend. On **Programming → Turf blends & Kc** a field area can mix up to four species; its Kc is the percentage-weighted average, and every zone using that blend picks it up.
@@ -24,6 +25,8 @@ Real sports turf is often a blend. On **Programming → Turf blends & Kc** a fie
 ## Using it
 
 - Static site, no build step and no server code. Open `index.html`, or publish the repo root with GitHub Pages (`.nojekyll` is included).
+- The Site Data page loads the GeoJSON over HTTP; for local use, serve the repository (for example `python3 -m http.server`) rather than opening it as a `file://` URL. Its diagram is a relative location view, not a surveyed basemap.
+- The source documents and maps are downloadable by anyone who can access the published site; read-only does not make them private.
 - Data is saved **only in this browser** (`localStorage`, keys prefixed `wws.v1.`). Nothing is sent anywhere except the optional Open-Meteo request. Use **Home → Backup & restore** to download a JSON copy and restore it on another machine or browser.
 - Tables export with **Export CSV** and import with **Import CSV** (columns are matched by name). **Print / Save PDF** prints the current tab, or **Print all tabs**.
 - To show the team logo in the upper-right corner of every page, save it as `assets/logo.png`.

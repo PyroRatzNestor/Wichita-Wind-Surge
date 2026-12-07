@@ -61,7 +61,7 @@
   const PAGES = [
     ['home', 'index.html', 'Home'], ['irrigation', 'irrigation.html', 'Irrigation'], ['water', 'water-audit.html', 'Water Audits'],
     ['et', 'et-data.html', 'ET Data'], ['moisture', 'moisture.html', 'Turf Moisture'], ['records', 'records.html', 'Records'],
-    ['programming', 'programming.html', 'Programming'], ['reference', 'reference.html', 'Reference']
+    ['programming', 'programming.html', 'Programming'], ['site-data', 'site-data.html', 'Site Data'], ['reference', 'reference.html', 'Reference']
   ];
   function shell(pageId, title, subtitle) {
     const p = profile.get();
@@ -75,7 +75,7 @@
     logo.addEventListener('error', () => logo.remove());
     document.title = title + ' – ' + p.team;
   }
-  const draftBanner = () => '<div class="na"><b>FIRST DRAFT – structure only.</b> Built from the Branch checklist model and public WeatherTRAK, Baseline and sports-turf references. Nothing here has been checked against the installed equipment at ' + esc(profile.get().facility) +
+  const draftBanner = () => '<div class="na"><b>FIRST DRAFT.</b> Built from the Branch checklist model and public WeatherTRAK, Baseline and sports-turf references. The Atlas asset locations are site-verified; other site details still need confirmation at ' + esc(profile.get().facility) +
     '. Items tagged <span class="tag v">VERIFY</span> or marked <span class="nv">Need Verified</span> must be confirmed on site. Data you enter stays in <b>this browser only</b> – use Home → Backup to keep a copy.</div>';
 
   function initTabs() {

@@ -110,6 +110,7 @@
       ['moisture.html', 'Turf Moisture', 'Moisture test log, target ranges by area and trend charts.', g('moist.log').length + ' readings · ' + g('moist.targets').length + ' targets'],
       ['records.html', 'Records', 'Maintenance log, program changes, weather and events, documents and checklist runs.', g('rec.maint').length + ' maintenance · ' + g('rec.changes').length + ' program changes'],
       ['programming.html', 'Programming', 'Zone data sheet, turf blends and Kc, program sheet, calculators and the WeatherTRAK / Baseline feature crosswalk.', g('prog.zones').length + ' zones · ' + g('prog.blends').length + ' blends'],
+      ['site-data.html', 'Site Data', 'Read-only Atlas asset locations, site documents and GPM workbook.', 'Verified locations · reference files'],
       ['reference.html', 'Reference', 'Formulas with examples, glossary, contacts and sources.', g('ref.contacts').length + ' contacts']
     ];
     $('#tiles').innerHTML = tiles.map((t) => '<a class="tile" href="' + t[0] + '"><h3>' + esc(t[1]) + '</h3><p>' + esc(t[2]) + '</p><div class="stat">' + esc(t[3]) + '</div></a>').join('');
