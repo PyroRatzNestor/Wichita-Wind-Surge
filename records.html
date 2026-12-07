@@ -3,10 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Records – Wichita Wind Surge</title>
+<title>Records &amp; Site Data – Wichita Wind Surge</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="assets/css/portal.css">
-<style>@page{size:letter landscape;margin:.5in}</style>
+<style>
+  @page{size:letter landscape;margin:.5in}
+  .site-map { width:100%; max-height:650px; display:block; background:#f0f7f0; border:1px solid #cbd5e1; }
+  .site-map circle { stroke:#fff; stroke-width:1.5; cursor:pointer; }
+  .site-map circle:focus { stroke:#111; stroke-width:3; outline:none; }
+  .site-key { display:flex; gap:16px; flex-wrap:wrap; font-size:.85rem; }
+  .site-key i { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:5px; }
+  .site-details { min-height:2em; padding:8px 0; }
+  @media print { .site-map { max-height:400px; } }
+</style>
 </head>
 <body>
 <header id="siteHeader"></header>
@@ -18,42 +27,63 @@
   </div>
   <div id="tabs"></div>
 
-  <section class="panel" data-tab="maint" data-label="Maintenance log">
-    <div class="card"><div class="info">Repairs, adjustments, inspections and hand-watering. Use <b>Open</b> for work still to do, and filter the table to see it.</div></div>
-    <div class="card" id="maint"></div>
-  </section>
-
-  <section class="panel" data-tab="changes" data-label="Program changes">
-    <div class="card"><div class="info">Every change made to a controller, program, schedule or station (run time, start time, Kc, root depth, MAD, seasonal adjust, water budget, moisture limits). Writing down the old and new value makes it possible to roll back, and to see what changed before a problem appeared.</div></div>
-    <div class="card" id="changes"></div>
-  </section>
-
-  <section class="panel" data-tab="events" data-label="Weather &amp; events">
-    <div class="card"><div class="info">Rain, storms, heat, freezes, games, concerts and other things that affected the field or watering. Rain gauge readings go in <b>Rain (in)</b>; the ET Data page keeps its own daily rain.</div></div>
-    <div class="card" id="events"></div>
-  </section>
-
-  <section class="panel" data-tab="docs" data-label="Documents &amp; due dates">
+  <section class="panel" data-tab="repairs" data-label="Repairs log">
     <div class="card"><div class="info">
-      Certificates, inspections, service contracts and reports with the date each is next due, for example the backflow test, controller or weather-station service, and audit reports.
-      <div class="warn"><span class="nv">Need Verified:</span> which tests and certifications the City of Wichita, the stadium and the equipment makers require, and how often. Nothing is pre-filled.</div>
+      Physical repairs and parts work on the irrigation system: broken or sunken heads, valves, decoders, wiring, pipe and fittings. Use <b>Open</b> for work still to do and filter the table to see it. Pick the <b>Asset</b> from the <a href="irrigation.html">Irrigation equipment register</a> when it applies.
+      <div class="added">Water audits and turf moisture results are <b>not</b> logged here. Submit them from <a href="water-audit.html">Water Audits</a> and <a href="moisture.html">Turf Moisture</a>, and record controller program changes on <a href="programming.html#changes">Programming</a>.</div>
+    </div></div>
+    <div class="card" id="repairs"></div>
+  </section>
+
+  <section class="panel" data-tab="site" data-label="Site map &amp; assets">
+    <div class="card"><h2>Atlas locations <span>read-only</span></h2><div class="body">
+      <p>These asset locations were confirmed on site in Atlas GIS. The diagram shows relative positions, not a surveyed basemap; use the original Atlas data for precise work. Other asset details and operating values are not automatically verified.</p>
+      <div class="grid tight noprint">
+        <label class="f">Show assets
+          <select id="assetType"><option value="all">All assets</option><option value="heads">Sprinkler heads</option><option value="components">Components</option></select>
+        </label>
+        <label class="f">Filter by zone, type or location<input id="assetSearch" type="search" placeholder="e.g. Zone 2 or outfield"></label>
+      </div>
+      <div class="site-key"><span><i style="background:#2563eb"></i>Sprinkler head</span><span><i style="background:#b45309"></i>Component</span><span>North ↑</span></div>
+      <svg id="assetMap" class="site-map" viewBox="0 0 900 600" role="img" aria-label="Relative locations of sprinkler heads and components"></svg>
+      <div id="assetDetails" class="site-details" aria-live="polite">Select a point for details, or use the inventory below.</div>
+      <div id="assetStatus" class="msg" role="status">Loading Atlas data…</div>
+      <button id="exportAssets" class="b noprint" type="button" disabled>Export shown assets to CSV</button>
+    </div></div>
+    <div class="card"><h2>Asset inventory <span>filtered with the map</span></h2><div class="tablewrap"><table class="st">
+      <thead><tr><th>Kind</th><th>Zone / system</th><th>Asset</th><th>Location</th><th>Arc / size</th><th>Latitude</th><th>Longitude</th></tr></thead>
+      <tbody id="assetRows"></tbody>
+    </table></div></div>
+  </section>
+
+  <section class="panel" data-tab="docs" data-label="Site documents">
+    <div class="card"><h2>Site files <span>original uploads</span></h2><div class="body">
+      <p>These files are available to anyone who can open this published site. The GPM workbook is also built into <a href="water-audit.html#gpm">Water Audits → GPM calculator</a>.</p>
+      <ul>
+        <li><a href="assets/site-data/Finalized%20Irrigation%20Design.pdf">Playing field subdrainage plan (PDF)</a> — 60% progress plan, not for construction; reference only.</li>
+        <li><a href="assets/site-data/ACC2%202Wire.pdf">Hunter ACC2 two-wire reference (PDF)</a></li>
+        <li><a href="assets/site-data/ICD.pdf">Hunter ICD decoder reference (PDF)</a></li>
+        <li><a href="assets/site-data/ICV%20Manual.pdf">Hunter ICV valve manual (PDF)</a></li>
+        <li><a href="assets/site-data/Wind%20Surge%20GPM%20Log.xlsm">GPM log (Excel workbook)</a> — Zone 2 is labeled “MP” in the workbook and shows I-40 SS rotors on the Atlas map; both originals are retained.</li>
+        <li><a href="assets/site-data/surge-components.zip">Original heads archive (ZIP)</a> and <a href="assets/site-data/surge-heads.zip">original components archive (ZIP)</a> — filenames are reversed relative to their contents.</li>
+      </ul>
+    </div></div>
+    <div class="card"><div class="info">
+      Certificates, inspections, service contracts and manuals with the date each is next due, for example the municipal backflow test and controller service. Due dates show on the Home page.
+      <div class="warn"><span class="nv">Need Verified:</span> which tests and certifications the City of Wichita, the stadium and the equipment makers require, who performs them, and how often. Nothing is pre-filled.</div>
     </div></div>
     <div class="card" id="docs"></div>
-  </section>
-
-  <section class="panel" data-tab="runs" data-label="Checklist runs">
-    <div class="card"><div class="info">Completed checklists from the <a href="irrigation.html">Irrigation</a> and <a href="water-audit.html">Water Audits</a> pages are saved here when you choose “Complete run &amp; save to Records”.</div></div>
-    <div class="card" id="runs"></div>
   </section>
 </main>
 <script src="assets/js/core.js"></script>
 <script src="assets/js/ui.js"></script>
+<script src="assets/js/site-data.js"></script>
 <script>
 (function () {
   const W = WWS, C = W.C, num = C.num;
   const $ = (s) => document.querySelector(s);
   const today = C.todayIso();
-  W.shell('records', 'Records', 'Maintenance · program changes · weather & events · documents · checklist runs');
+  W.shell('records', 'Records & Site Data', 'Physical repairs · Atlas site map · site documents');
   $('#draft').innerHTML = W.draftBanner();
 
   const dueCalc = (r) => {
@@ -63,9 +93,10 @@
     return n < 0 ? { v: 'Overdue', text: 'Overdue ' + (-n) + ' d', cls: 'bad' } : n <= 30 ? { v: 'Due soon', text: 'Due in ' + n + ' d', cls: 'mid' } : { v: 'OK', cls: 'good' };
   };
   const places = () => W.unique(W.zoneLabels().concat(W.areas()));
+  const assets = () => W.unique(W.store.get('irr.equipment', []).map((r) => r.item));
 
-  W.dataTable($('#maint'), {
-    key: 'rec.maint', title: 'Maintenance log', csvName: 'maintenance-log', pageSize: 100,
+  W.dataTable($('#repairs'), {
+    key: 'rec.maint', title: 'Repairs log', csvName: 'repairs-log', pageSize: 100,
     sort: { key: 'date', dir: 'desc' },
     defaults: () => ({ date: today, status: 'Open' }),
     summary: (rows) => {
@@ -76,7 +107,8 @@
     columns: [
       { key: 'date', label: 'Date', type: 'date' },
       { key: 'place', label: 'Zone / area', type: 'text', suggest: places },
-      { key: 'category', label: 'Category', type: 'select', options: ['Repair', 'Adjustment', 'Inspection', 'Replacement', 'Cleaning / flushing', 'Hand watering', 'Upgrade', 'Other'] },
+      { key: 'asset', label: 'Asset', type: 'text', suggest: assets },
+      { key: 'category', label: 'Category', type: 'select', options: ['Repair', 'Replacement', 'Adjustment', 'Cleaning / flushing', 'Upgrade', 'Other'] },
       { key: 'what', label: 'Issue / work', type: 'note' },
       { key: 'action', label: 'Action taken', type: 'note' },
       { key: 'parts', label: 'Parts used', type: 'text' },
@@ -87,63 +119,17 @@
     ]
   });
 
-  W.dataTable($('#changes'), {
-    key: 'rec.changes', title: 'Program changes', csvName: 'program-changes', pageSize: 100,
-    sort: { key: 'date', dir: 'desc' },
-    defaults: () => ({ date: today }),
-    columns: [
-      { key: 'date', label: 'Date', type: 'date' },
-      { key: 'controller', label: 'Controller', type: 'select', options: ['WeatherTRAK', 'Baseline', 'Other'] },
-      { key: 'level', label: 'Level', type: 'select', options: ['System', 'Program', 'Schedule', 'Station'] },
-      { key: 'target', label: 'Program / zone', type: 'text', suggest: W.zoneLabels },
-      { key: 'param', label: 'Setting changed', type: 'text', suggest: () => ['Run time', 'Start time', 'Water days', 'Seasonal adjust %', 'Kc / plant type', 'Root depth', 'MAD', 'Cycle / soak', 'Water window', 'Moisture lower limit', 'Moisture upper limit', 'Flow limit', 'Water budget'] },
-      { key: 'old', label: 'Old value', type: 'text' },
-      { key: 'new', label: 'New value', type: 'text' },
-      { key: 'why', label: 'Reason', type: 'note' },
-      { key: 'by', label: 'Changed by', type: 'text' }
-    ]
-  });
-
-  W.dataTable($('#events'), {
-    key: 'rec.events', title: 'Weather & events', csvName: 'weather-and-events', pageSize: 100,
-    sort: { key: 'date', dir: 'desc' },
-    defaults: () => ({ date: today }),
-    columns: [
-      { key: 'date', label: 'Date', type: 'date' },
-      { key: 'type', label: 'Type', type: 'select', options: ['Rain', 'Storm / hail', 'Wind', 'Heat', 'Freeze / frost', 'Home game', 'Concert / event', 'Field closure', 'Tarp on / off', 'Other'] },
-      { key: 'rain', label: 'Rain (in)', type: 'number', step: '0.01' },
-      { key: 'detail', label: 'Detail', type: 'note' },
-      { key: 'impact', label: 'Effect on turf / watering', type: 'note' },
-      { key: 'by', label: 'Logged by', type: 'text' }
-    ]
-  });
-
   W.dataTable($('#docs'), {
-    key: 'rec.docs', title: 'Documents & due dates', csvName: 'documents-and-due-dates', pageSize: 100,
+    key: 'rec.docs', title: 'Certificates, service & due dates', csvName: 'documents-and-due-dates', pageSize: 100,
     sort: { key: 'due', dir: 'asc' },
     columns: [
-      { key: 'title', label: 'Document / inspection', type: 'text', suggest: () => ['Backflow test certificate', 'Controller service', 'Weather-station calibration', 'Water-use audit report', 'Warranty', 'Equipment manual', 'Water bill', 'Service contract'] },
+      { key: 'title', label: 'Document / inspection', type: 'text', suggest: () => ['Backflow test certificate (municipal)', 'Controller service', 'Decoder / two-wire test', 'Warranty', 'Equipment manual', 'Service contract'] },
       { key: 'issued', label: 'Date done / issued', type: 'date' },
       { key: 'due', label: 'Next due', type: 'date' },
       { key: 'status', label: 'Due status', calc: dueCalc },
       { key: 'who', label: 'Vendor / inspector', type: 'text' },
       { key: 'where', label: 'Where the copy is kept', type: 'text' },
       { key: 'notes', label: 'Notes', type: 'note' }
-    ]
-  });
-
-  W.dataTable($('#runs'), {
-    key: 'rec.runs', title: 'Checklist runs', csvName: 'checklist-runs', pageSize: 100,
-    sort: { key: 'date', dir: 'desc' },
-    defaults: () => ({ date: today }),
-    columns: [
-      { key: 'date', label: 'Date', type: 'date' },
-      { key: 'checklist', label: 'Checklist', type: 'text' },
-      { key: 'tech', label: 'Technician', type: 'text' },
-      { key: 'pct', label: 'Complete (%)', type: 'number' },
-      { key: 'done', label: 'Steps done', type: 'number' },
-      { key: 'total', label: 'Total steps', type: 'number' },
-      { key: 'notes', label: 'Notes from the run', type: 'note' }
     ]
   });
 

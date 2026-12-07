@@ -69,6 +69,33 @@
     </table></div></div>
   </section>
 
+  <section class="panel" data-tab="bulletins" data-label="SFMA bulletins">
+    <div class="card"><div class="info">
+      The <b>Sports Field Management Association (SFMA, formerly STMA)</b> publishes free <a href="https://www.sportsfieldmanagement.org/knowledge_center/stmas-technical-education-bulletins/" target="_blank" rel="noopener noreferrer">Technical Education Bulletins</a> written for sports-turf crews and managers. This tab is a <b>reading list</b> for the Wind Surge grounds crew and management: who each one is most useful for, and which page of this portal to use alongside it. The topic notes are our own short summaries of the title, <b>not the bulletins’ text</b>; open the bulletin on SFMA’s site for the actual guidance.
+      <div class="warn">Titles are as they appeared on SFMA’s hub when this page was built, and SFMA may add, rename or move bulletins. Each row sends you to the hub because individual bulletin addresses were not verified. Whether a bulletin’s advice fits the Wind Surge field (turf species, rootzone, infield mix, local rules) is <span class="nv">Need Verified</span> by the head groundskeeper.</div>
+      <div class="grid tight" style="padding:8px 0 0">
+        <label class="f">Show<select id="bAud"><option value="">Everyone</option><option value="Grounds crew">Grounds crew</option><option value="Management">Management</option></select></label>
+        <label class="f">Filter<input type="search" id="bFilter" placeholder="Type a word, e.g. infield, drainage…"></label>
+      </div>
+      <div class="btns noprint"><a class="b go" href="https://www.sportsfieldmanagement.org/knowledge_center/stmas-technical-education-bulletins/" target="_blank" rel="noopener noreferrer">Open the SFMA bulletin hub</a><button type="button" class="b" id="bCsv">Export list CSV</button></div>
+    </div>
+    <div class="tablewrap" style="padding:0 14px 12px"><table class="st" id="bTable"></table></div></div>
+    <div class="card"><h2>Effective Water Use <span>highlights for irrigation</span></h2><div class="info">
+      Summarized from SFMA/STMA’s <a href="https://www.stma.org/wp-content/uploads/2019/09/Effective-Water-Use-STMAInstitute-logo.pdf" target="_blank" rel="noopener noreferrer">Effective Water Use</a> bulletin (the PDF’s address may have moved to sportsfieldmanagement.org; use the hub if the link fails). Read the original before changing programs.
+      <ul>
+        <li><b>Clay soils:</b> apply water slowly, with about 30 minutes of soak between cycles, and water at least a day before a game. Use the <a href="programming.html#calc">cycle &amp; soak calculator</a>.</li>
+        <li><b>Timing:</b> water in the early-morning window (about 4–9 AM) and avoid evening and midday watering, which leaves turf wet or wastes water. Check the Programming → Program sheet window.</li>
+        <li><b>Deep and infrequent:</b> deeper, less frequent watering is preferred. On loam, about ½–1 inch applied no more than twice a week. Compare with the <a href="et-data.html#predict">Predictive schedule</a>.</li>
+        <li><b>Syringing:</b> short midday cycles can relieve heat stress. Note them in the checklist run notes.</li>
+      </ul>
+      <div class="warn">These are general rules from the bulletin. The Wind Surge rootzone, infiltration rate and water window are <span class="nv">Need Verified</span>, so treat them as questions to check rather than settings.</div>
+    </div></div>
+    <div class="card"><h2>Using the portal with the bulletins</h2><div class="info">
+      <b>Grounds crew:</b> start the day with the <a href="irrigation.html#gameday">Game-day checklist</a>, log readings on <a href="moisture.html">Turf Moisture</a>, and write up broken heads or valves in <a href="records.html#repairs">Records → Repairs log</a>. Use the infield, home-plate, mound, drainage and seasonal bulletins when planning that work.<br>
+      <b>Management:</b> review <a href="water-audit.html#budget">Budget vs actual</a> and <a href="water-audit.html#history">Audit history</a>, keep <a href="records.html#docs">Site documents</a> current, and use the planning, soil-test, pest-management and buy-or-lease bulletins when setting budgets and schedules.
+    </div></div>
+  </section>
+
   <section class="panel" data-tab="contacts" data-label="Contacts">
     <div class="card"><div class="info">Keep the people and companies the crew may need to call. This stays in this browser only; <b>do not store passwords or access codes here</b>.</div></div>
     <div class="card" id="contacts"></div>
@@ -83,6 +110,10 @@
       </ul>
       <b>Controllers</b>
       <ul>
+        <li><a href="https://www.hunterindustries.com/" target="_blank" rel="noopener noreferrer">Hunter Industries</a> (maker of the ACC2 controller, ICV valves and ICD decoders; manuals for the installed models are also in <a href="records.html#docs">Records → Site documents</a>).</li>
+        <li>For comparison with the WeatherTRAK and Baseline features this portal borrows ideas from:</li>
+      </ul>
+      <ul>
         <li><a href="https://www.manualslib.com/manual/2193561/Hydropoint-Weathertrak-Smart-Yard.html" target="_blank" rel="noopener noreferrer">HydroPoint WeatherTRAK Smart Yard owner’s manual</a>.</li>
         <li><a href="https://hydropoint.my.site.com/s/article/Programming-the-WeatherTRAK-ET-Pro2-in-Automated-by-WeatherTRAK-Mode" target="_blank" rel="noopener noreferrer">Programming the WeatherTRAK ET Pro2 in Automated mode</a>.</li>
         <li><a href="https://www.manualshelf.com/manual/baseline-systems/basestation-3200/owner-s-manual-english.html" target="_blank" rel="noopener noreferrer">Baseline BaseStation 3200 owner’s manual</a>.</li>
@@ -90,6 +121,7 @@
       </ul>
       <b>Turf and water management</b>
       <ul>
+        <li><a href="https://www.sportsfieldmanagement.org/knowledge_center/stmas-technical-education-bulletins/" target="_blank" rel="noopener noreferrer">SFMA Technical Education Bulletins</a> (see the <a href="#bulletins">SFMA bulletins</a> tab for a crew and management reading list).</li>
         <li><a href="https://www.usga.org/content/usga/home-page/course-care/green-section-record/63/issue-09/site-specific-irrigation-scheduling.html" target="_blank" rel="noopener noreferrer">USGA Green Section Record: Site-Specific Irrigation Scheduling</a>.</li>
         <li><a href="https://maweb.org/sports-turf-irrigation/" target="_blank" rel="noopener noreferrer">MAWEB: Sports Turf Irrigation Tips</a> (Kc ranges and DU targets for sports turf).</li>
       </ul>
@@ -102,13 +134,56 @@
 <script>
 (function () {
   const W = WWS;
-  W.shell('reference', 'Reference', 'Formulas · glossary · contacts · links');
+  W.shell('reference', 'Reference', 'Formulas · glossary · SFMA bulletins · contacts · links');
   document.querySelector('#draft').innerHTML = W.draftBanner();
+
+  const HUB = 'https://www.sportsfieldmanagement.org/knowledge_center/stmas-technical-education-bulletins/';
+  const CREW = 'Grounds crew', MGT = 'Management';
+  // [title as listed on the SFMA hub, our own one-line note, audiences, portal page to use alongside]
+  const BULLETINS = [
+    ['Effective Water Use', 'Timing, depth and soak guidance for irrigating sports turf on clay and loam.', [CREW, MGT], 'Programming, Water Audits'],
+    ['Annual Athletic Field Maintenance Calendar for Cool-Season Turfgrasses, Transition Zone', 'Month-by-month task planning for cool-season fields in the transition zone, the closest match for Wichita.', [CREW, MGT], 'Irrigation checklists, Records'],
+    ['Annual Athletic Field Maintenance Calendar for Warm-Season Turfgrasses', 'The same planning idea for warm-season grasses; useful if any area is bermudagrass or zoysiagrass.', [CREW, MGT], 'Irrigation checklists, Records'],
+    ['Athletic Field Management in the Spring', 'Getting a field ready for the season after winter.', [CREW], 'Irrigation checklists (spring start-up)'],
+    ['Preparing Warm-Season Fields for Spring', 'Spring preparation for warm-season turf.', [CREW], 'Irrigation checklists (spring start-up)'],
+    ['Preparing a Field for Winter', 'End-of-season steps for the field.', [CREW, MGT], 'Irrigation checklists (winterization)'],
+    ['Heat and Drought Stress Effects on Sports Turf Management', 'How summer stress shows up in turf and what managers weigh in response.', [CREW, MGT], 'Turf Moisture, ET Data'],
+    ['Best Practices on How to Maintain Wet Baseball Fields Through Moisture Management', 'Keeping a baseball field playable and protected when it is wet.', [CREW], 'Turf Moisture, ET Data → Weather & events'],
+    ['Field Hardness Testing', 'Why and how fields are tested for surface hardness.', [CREW, MGT], 'Turf Moisture'],
+    ['Utilizing Soil Tests in Nutrient Management', 'Using soil test results to plan fertility.', [CREW, MGT], 'Programming (soil and root-zone inputs)'],
+    ['Drainage (Parts 1–3)', 'Understanding and fixing field drainage problems.', [CREW, MGT], 'Records → Site data (Atlas map), Repairs log'],
+    ['Baseball: How To Properly Construct and Maintain a Baseball Infield Skin', 'Infield skin construction and upkeep.', [CREW], 'Records → Repairs log'],
+    ['Properly Laying Down Baseball Infield Skin Is Important', 'Why installation technique matters for infield skin.', [CREW, MGT], 'Records → Repairs log'],
+    ['How to Properly Maintain a Baseball Home Plate and High Traffic Areas', 'Care of home plate and other heavily used spots.', [CREW], 'Records → Repairs log'],
+    ['How to Properly Maintain and Reconstruct a Baseball Pitcher’s Mound (Parts 1–3)', 'Mound care and rebuilding.', [CREW], 'Records → Repairs log'],
+    ['Football Practice Techniques that Help Minimize Field Wear', 'Spreading traffic and wear; useful when the field is shared with other events.', [CREW, MGT], 'ET Data → Weather & events'],
+    ['8 Steps to an Easy Field Facelift', 'A short list of ideas for improving a tired field.', [CREW, MGT], 'Records'],
+    ['Developing an Integrated Pest Management Plan', 'Building a written plan for turf pests.', [MGT, CREW], 'Records → Site documents'],
+    ['How to Control Moles', 'Dealing with mole damage.', [CREW], 'Records → Repairs log'],
+    ['Submitting a Sample for Turfgrass Problem Diagnosis', 'How to collect and send a sample to a lab when turf is failing.', [CREW], 'Records → Repairs log'],
+    ['Snow Removal on Natural and Synthetic Athletic Surfaces', 'Handling snow on fields.', [CREW, MGT], 'ET Data → Weather & events'],
+    ['Lease vs Buy', 'Framework for deciding whether to lease or buy equipment.', [MGT], 'Water Audits → Budget vs actual']
+  ];
+  const bAud = document.querySelector('#bAud'), bFilter = document.querySelector('#bFilter'), bTable = document.querySelector('#bTable');
+  const bVisible = () => {
+    const a = bAud.value, q = bFilter.value.trim().toLowerCase();
+    return BULLETINS.filter((b) => (!a || b[2].indexOf(a) >= 0) && (!q || (b[0] + ' ' + b[1] + ' ' + b[3]).toLowerCase().indexOf(q) >= 0));
+  };
+  function renderBulletins() {
+    const rows = bVisible();
+    bTable.innerHTML = '<tr><th>Bulletin (SFMA title)</th><th>What it covers (our summary)</th><th>For</th><th>Use with this portal page</th></tr>' +
+      (rows.length ? rows.map((b) => '<tr><td><a href="' + HUB + '" target="_blank" rel="noopener noreferrer">' + W.esc(b[0]) + '</a></td><td>' + W.esc(b[1]) + '</td><td>' + W.esc(b[2].join(', ')) + '</td><td>' + W.esc(b[3]) + '</td></tr>').join('') : '<tr><td colspan="4" class="muted">No bulletins match.</td></tr>');
+  }
+  bAud.addEventListener('change', renderBulletins);
+  bFilter.addEventListener('input', renderBulletins);
+  document.querySelector('#bCsv').addEventListener('click', () => W.downloadCsv('sfma-bulletins', ['Bulletin', 'Summary', 'For', 'Portal page', 'Link'], bVisible().map((b) => [b[0], b[1], b[2].join(', '), b[3], HUB])));
+  renderBulletins();
+
   W.dataTable(document.querySelector('#contacts'), {
     key: 'ref.contacts', title: 'Contacts', csvName: 'contacts', pageSize: 100,
     sort: { key: 'role', dir: 'asc' },
     columns: [
-      { key: 'role', label: 'Role / use', type: 'text', suggest: () => ['Head groundskeeper', 'Irrigation vendor', 'WeatherTRAK / controller support', 'Baseline support', 'Water utility', 'Backflow tester', 'Stadium operations', 'Emergency'] },
+      { key: 'role', label: 'Role / use', type: 'text', suggest: () => ['Head groundskeeper', 'Irrigation vendor', 'Hunter controller support (ACC2)', 'Hunter distributor', 'Water utility (City of Wichita)', 'Backflow tester', 'Stadium operations', 'Emergency'] },
       { key: 'name', label: 'Name', type: 'text' },
       { key: 'company', label: 'Company', type: 'text' },
       { key: 'phone', label: 'Phone', type: 'text' },

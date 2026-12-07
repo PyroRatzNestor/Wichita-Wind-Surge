@@ -13,7 +13,7 @@
   <div id="draft"></div>
 
   <div class="card"><div class="info">
-    One place for the ballpark’s turf and irrigation paperwork: <b>maintenance checklists and equipment</b>, <b>water-use audits</b>, <b>historical and predictive ET</b>, <b>turf moisture logs</b>, and <b>records and reference</b>. The programming sheets follow the ideas of WeatherTRAK and Baseline controllers (ET, soil depletion, moisture limits, cycle-and-soak, water budgets and flow checks) with a golf-style focus on measuring and recording, and they work for <b>blended turf</b> as well as single-species fields. Every table exports to <b>CSV</b> and every page prints or saves to <b>PDF</b>.
+    One place for the ballpark’s turf and irrigation paperwork: <b>Hunter ACC2 irrigation checklists and equipment</b>, <b>water-use audits</b> (including the GPM log and custom audits), <b>historical and predictive ET</b> from the nearest NOAA station, <b>turf moisture logs</b>, <b>repair records and verified site data</b>, and a <b>reference guide</b> with an SFMA bulletin reading list. The programming sheets follow the ideas of WeatherTRAK and Baseline controllers (ET, soil depletion, moisture limits, cycle-and-soak, water budgets and flow checks) with a golf-style focus on measuring and recording, and they work for <b>blended turf</b> as well as single-species fields. Every table exports to <b>CSV</b> and every page prints or saves to <b>PDF</b>.
   </div></div>
 
   <div class="card"><h2>Needs attention <span id="attnDate"></span></h2><div class="body" id="attn"></div></div>
@@ -27,7 +27,7 @@
       <label class="f">Address<input type="text" data-p="address"></label>
       <label class="f">Latitude<input type="number" step="any" data-p="lat"></label>
       <label class="f">Longitude<input type="number" step="any" data-p="lon"></label>
-      <label class="f">Main controller<select data-p="controller"><option value=""></option><option>WeatherTRAK</option><option>Baseline</option><option>Other / mixed</option></select></label>
+      <label class="f">Main controller<select data-p="controller"><option value=""></option><option>Hunter ACC2</option><option>WeatherTRAK</option><option>Baseline</option><option>Other / mixed</option></select></label>
       <label class="f">Share of rain that counts as effective (%)<input type="number" step="any" data-p="rainEffPct"></label>
     </div>
     <div class="src">The latitude and longitude default to the published location of Equity Bank Park (about 37.681° N, 97.346° W) and are used for the ET data fetch only. Controller, effective-rain share and all site details are <span class="nv">Need Verified</span>. Put your logo at <code>assets/logo.png</code> and it will show in the upper-right corner of every page.</div>
@@ -95,7 +95,7 @@
     const open = g('rec.maint').filter((r) => r.status === 'Open').length;
     const li = [];
     due.forEach((x) => li.push('<li><span class="pill ' + (x.n < 0 ? 'bad' : 'mid') + '">' + esc(x.when) + '</span> ' + esc(x.text) + '</li>'));
-    if (open) li.push('<li><span class="pill mid">' + open + ' open</span> maintenance item' + (open === 1 ? '' : 's') + ' – <a href="records.html#maint">Records → Maintenance log</a></li>');
+    if (open) li.push('<li><span class="pill mid">' + open + ' open</span> repair item' + (open === 1 ? '' : 's') + ' – <a href="records.html#repairs">Records → Repairs log</a></li>');
     $('#attn').innerHTML = li.length ? '<ul>' + li.join('') + '</ul>' : '<p class="muted">Nothing is overdue or due in the next 30 days. Add equipment and document due dates on <a href="irrigation.html">Irrigation</a> and <a href="records.html#docs">Records</a> to see reminders here.</p>';
   }
 
@@ -104,14 +104,13 @@
     const et = g('et.daily').filter((r) => num(r.et0) !== null);
     const lastEt = et.map((r) => C.normalizeDate(r.date)).filter((x) => x && x <= today).sort().pop();
     const tiles = [
-      ['irrigation.html', 'Irrigation', 'Equipment register and game-day, weekly, monthly, start-up and winterization checklists.', g('irr.equipment').length + ' equipment · ' + g('rec.runs').length + ' completed runs'],
-      ['water-audit.html', 'Water Audits', 'Meter reads, budget vs actual, catch-can uniformity, flow checks and an audit checklist.', g('water.meter').length + ' meter reads · ' + g('water.du').length + ' DU tests · ' + g('water.flow').length + ' flow checks'],
-      ['et-data.html', 'ET Data', 'Daily ET0 and rain history, monthly summaries, and a projected soil-depletion irrigation schedule.', et.length + ' days of ET' + (lastEt ? ' · latest ' + lastEt : '')],
+      ['irrigation.html', 'Irrigation', 'Hunter ACC2 equipment register (loadable from the Atlas map) and game-day, weekly, monthly, start-up and winterization checklists.', g('irr.equipment').length + ' equipment · ' + g('irr.runs').length + ' completed runs'],
+      ['water-audit.html', 'Water Audits', 'Meter reads, GPM log, budget vs actual, catch-can uniformity, flow checks, a standard audit and a custom audit builder.', g('water.meter').length + ' meter reads · ' + g('water.du').length + ' DU tests · ' + g('water.audits').length + ' audits'],
+      ['et-data.html', 'ET Data', 'Daily rain and ET0 from NOAA at Wichita Eisenhower Airport, Weather Underground links, a weather and events log, and a projected soil-depletion schedule.', et.length + ' days of ET' + (lastEt ? ' · latest ' + lastEt : '')],
       ['moisture.html', 'Turf Moisture', 'Moisture test log, target ranges by area and trend charts.', g('moist.log').length + ' readings · ' + g('moist.targets').length + ' targets'],
-      ['records.html', 'Records', 'Maintenance log, program changes, weather and events, documents and checklist runs.', g('rec.maint').length + ' maintenance · ' + g('rec.changes').length + ' program changes'],
-      ['programming.html', 'Programming', 'Zone data sheet, turf blends and Kc, program sheet, calculators and the WeatherTRAK / Baseline feature crosswalk.', g('prog.zones').length + ' zones · ' + g('prog.blends').length + ' blends'],
-      ['site-data.html', 'Site Data', 'Read-only Atlas asset locations, site documents and GPM workbook.', 'Verified locations · reference files'],
-      ['reference.html', 'Reference', 'Formulas with examples, glossary, contacts and sources.', g('ref.contacts').length + ' contacts']
+      ['records.html', 'Records & Site Data', 'Physical repairs to the system, the verified Atlas site map and site documents.', g('rec.maint').length + ' repairs · ' + g('rec.docs').length + ' documents'],
+      ['programming.html', 'Programming', 'Zone data sheet, turf blends and Kc, program sheet, change log, calculators and the WeatherTRAK / Baseline feature crosswalk.', g('prog.zones').length + ' zones · ' + g('prog.blends').length + ' blends'],
+      ['reference.html', 'Reference', 'Formulas with examples, glossary, SFMA bulletin reading list for crew and management, contacts and sources.', g('ref.contacts').length + ' contacts']
     ];
     $('#tiles').innerHTML = tiles.map((t) => '<a class="tile" href="' + t[0] + '"><h3>' + esc(t[1]) + '</h3><p>' + esc(t[2]) + '</p><div class="stat">' + esc(t[3]) + '</div></a>').join('');
   }

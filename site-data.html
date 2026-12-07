@@ -3,56 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Site Data – Wichita Wind Surge</title>
+<title>Site Data moved – Wichita Wind Surge</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/css/portal.css">
-<style>
-  .site-map { width:100%; max-height:650px; display:block; background:#f0f7f0; border:1px solid #cbd5e1; }
-  .site-map circle { stroke:#fff; stroke-width:1.5; cursor:pointer; }
-  .site-map circle:focus { stroke:#111; stroke-width:3; outline:none; }
-  .site-key { display:flex; gap:16px; flex-wrap:wrap; font-size:.85rem; }
-  .site-key i { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:5px; }
-  .site-details { min-height:2em; padding:8px 0; }
-  @media print { .site-map { max-height:400px; } }
-</style>
+<meta http-equiv="refresh" content="0; url=records.html#site">
 </head>
 <body>
-<header id="siteHeader"></header>
-<main>
-  <div id="draft"></div>
-  <div class="btns noprint"><button type="button" class="b" data-print="all">Print / Save PDF</button></div>
-  <div class="card"><h2>Atlas locations <span>read-only</span></h2><div class="body">
-    <p>These asset locations were confirmed on site in Atlas GIS. The diagram shows relative positions, not a surveyed basemap; use the original Atlas data for precise work. Other asset details and operating values are not automatically verified.</p>
-    <div class="grid tight noprint">
-      <label class="f">Show assets
-        <select id="assetType"><option value="all">All assets</option><option value="heads">Sprinkler heads</option><option value="components">Components</option></select>
-      </label>
-      <label class="f">Filter by zone, type or location<input id="assetSearch" type="search" placeholder="e.g. Zone 2 or outfield"></label>
-    </div>
-    <div class="site-key"><span><i style="background:#2563eb"></i>Sprinkler head</span><span><i style="background:#b45309"></i>Component</span><span>North ↑</span></div>
-    <svg id="assetMap" class="site-map" viewBox="0 0 900 600" role="img" aria-label="Relative locations of sprinkler heads and components"></svg>
-    <div id="assetDetails" class="site-details" aria-live="polite">Select a point for details, or use the inventory below.</div>
-    <div id="assetStatus" class="msg" role="status">Loading Atlas data…</div>
-    <button id="exportAssets" class="b noprint" type="button" disabled>Export shown assets to CSV</button>
-  </div></div>
-  <div class="card"><h2>Asset inventory <span>filtered with the map</span></h2><div class="tablewrap"><table class="st">
-    <thead><tr><th>Kind</th><th>Zone / system</th><th>Asset</th><th>Location</th><th>Arc / size</th><th>Latitude</th><th>Longitude</th></tr></thead>
-    <tbody id="assetRows"></tbody>
-  </table></div></div>
-  <div class="card"><h2>Site documents <span>original files</span></h2><div class="body">
-    <p>These files are available to anyone who can access this published site. The workbook is provided as-is; it does not automatically populate the portal.</p>
-    <ul>
-      <li><a href="assets/site-data/Finalized%20Irrigation%20Design.pdf">Playing field subdrainage plan (PDF)</a> — 60% progress plan, not for construction; reference only.</li>
-      <li><a href="assets/site-data/ACC2%202Wire.pdf">ACC2 two-wire reference (PDF)</a></li>
-      <li><a href="assets/site-data/ICD.pdf">ICD reference (PDF)</a></li>
-      <li><a href="assets/site-data/ICV%20Manual.pdf">ICV manual (PDF)</a></li>
-      <li><a href="assets/site-data/Wind%20Surge%20GPM%20Log.xlsm">GPM log (Excel workbook)</a> — Zone 2 is labeled differently in the workbook and Atlas map; both originals are retained.</li>
-      <li><a href="assets/site-data/surge-components.zip">Original heads archive (ZIP)</a> and <a href="assets/site-data/surge-heads.zip">original components archive (ZIP)</a> — filenames are reversed relative to their contents.</li>
-    </ul>
-  </div></div>
-</main>
-<script src="assets/js/core.js"></script>
-<script src="assets/js/ui.js"></script>
-<script src="assets/js/site-data.js"></script>
+<p>Site Data is now part of <a href="records.html#site">Records &amp; Site Data</a>.</p>
 </body>
 </html>

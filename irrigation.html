@@ -19,9 +19,14 @@
   <div id="tabs"></div>
 
   <section class="panel" data-tab="equipment" data-label="Equipment register">
+    <div class="card"><h2>System at a glance</h2><div class="info">
+      <div class="kpis" id="glance"></div>
+      <p class="muted" style="margin:8px 0 0">Source: the site owner for the controller, valve, decoder and water-supply details; the Atlas GIS data for counts and positions. See <a href="records.html#docs">Records → Site documents</a> for the Hunter ACC2, ICV and ICD manuals and <a href="records.html#site">Site map &amp; assets</a> for the map.</p>
+    </div></div>
     <div class="card"><div class="info">
-      List the irrigation equipment on site: controllers, weather station, rain and flow sensors, master valve, backflow preventer, pumps, water meter and moisture sensors. Add a service date and the next due date and the table flags anything overdue.
-      <div class="na"><b>Nothing is on file yet.</b> The controller brand and model (WeatherTRAK, Baseline or other), valve and head counts and pump details are <span class="nv">Need Verified</span> on site.</div>
+      Everything on the irrigation system, with an optional service date and next-due date; the table flags anything overdue. The register starts with the controller, valves, couplers and heads from the Atlas map. Use <b>Load Atlas equipment</b> to add anything missing; it never overwrites a row you already have.
+      <div class="btns noprint" style="margin-top:8px"><button type="button" class="b go" id="loadAtlas">Load Atlas equipment</button><span class="msg" id="atlasMsg" style="margin-left:8px"></span></div>
+      <div class="na"><b>Still Need Verified:</b> ICD-100 decoder quantity and addresses, valve sizes (Atlas lists 10 ICVs as 2"; the site owner states 1.5"), who owns and tests the municipal backflow, the city meter number, and whether there is a master valve, flow sensor, rain sensor or weather station.</div>
     </div></div>
     <div class="card" id="equipment"></div>
   </section>
@@ -32,20 +37,26 @@
   <section class="panel" data-tab="startup" data-label="Spring start-up"><div id="chk-startup"></div></section>
   <section class="panel" data-tab="winterize" data-label="Fall winterization"><div id="chk-winterize"></div></section>
 
+  <section class="panel" data-tab="runs" data-label="Completed runs">
+    <div class="card"><div class="info">Checklist runs saved with <b>Complete run &amp; save</b> on the Game-day, Weekly, Monthly, Spring start-up and Fall winterization tabs. Each row keeps the date, who ran it, how much was done and any step notes. Water audit runs are saved on <a href="water-audit.html#history">Water Audits → Audit history</a>, and physical repairs on <a href="records.html#repairs">Records → Repairs log</a>.</div></div>
+    <div class="card" id="runs"></div>
+  </section>
+
   <section class="panel" data-tab="trouble" data-label="Quick troubleshooting">
     <div class="card"><div class="info">
-      General irrigation troubleshooting prompts, written as a starting point for the crew. They are <b>not</b> manufacturer procedures; follow the controller and equipment manuals, and the stadium’s safety and lock-out rules, for anything beyond a visual check.
+      General irrigation troubleshooting prompts, written as a starting point for the crew. They are <b>not</b> manufacturer procedures; follow the Hunter ACC2 / ICV / ICD manuals (<a href="records.html#docs">Records → Site documents</a>) and the stadium’s safety and lock-out rules for anything beyond a visual check.
     </div>
     <div class="tablewrap" style="padding:0 14px 12px"><table class="st">
       <tr><th>Symptom</th><th>Check first</th><th>Then</th></tr>
-      <tr><td><b>Zone does not come on</b></td><td>Controller status: rain-off, paused program, alarm, or a program with no start time or zero run time.</td><td>Manual-start the station. If it still does not run, check the field wiring and solenoid, then the valve and its water supply.</td></tr>
-      <tr><td><b>Zone will not shut off</b></td><td>Is the station still commanded on, or stuck in a manual run?</td><td>Look for debris or a damaged diaphragm in the valve, and for a master valve that is not closing.</td></tr>
-      <tr><td><b>Low pressure or weak, short throw</b></td><td>Other zones or hand-watering running at the same time; pump or supply status; closed isolation valve.</td><td>Compare measured flow with the expected flow on the zone sheet; look for a break or a stuck-open valve elsewhere.</td></tr>
-      <tr><td><b>Geyser or sunken head</b></td><td>Mark the head and make a note of its location.</td><td>Shut off the zone, then repair. Log it in Records → Maintenance log.</td></tr>
+      <tr><td><b>Zone does not come on</b></td><td>Controller status: rain-off, paused program, alarm, or a program with no start time or zero run time.</td><td>Manual-start the station. If it still does not run, check the ACC2 two-wire status for that station’s decoder, then the valve solenoid and its water supply.</td></tr>
+      <tr><td><b>Zone will not shut off</b></td><td>Is the station still commanded on, or stuck in a manual run?</td><td>Look for debris or a damaged diaphragm in the ICV valve, and for a master valve (if one is installed) that is not closing.</td></tr>
+      <tr><td><b>One zone, or several zones, dead</b></td><td>Does the fault follow a single station (decoder or solenoid) or everything past one point on the two-wire path?</td><td>Read the ACC2 two-wire diagnostics and note the text. Check the splices and surge protection in the nearest valve box, then the decoder. Do not swap parts without the manual.</td></tr>
+      <tr><td><b>Low pressure or weak, short throw</b></td><td>Other zones or hand-watering running at the same time; supply status; closed isolation or gate valve.</td><td>Compare measured flow with the design flow (Water Audits → GPM calculator); look for a break or a stuck-open valve elsewhere. A pressure change at the municipal backflow or meter is a call to the city, not a repair.</td></tr>
+      <tr><td><b>Geyser or sunken head</b></td><td>Mark the head and make a note of its location (Atlas map).</td><td>Shut off the zone, then repair. Log it in Records → Repairs log.</td></tr>
       <tr><td><b>Dry spot or footprinting</b></td><td>Take a moisture reading and a probe or cup-cutter check, and compare with a healthy spot.</td><td>Check head coverage, nozzles, and alignment; run a catch-can test (Water Audits → Distribution uniformity).</td></tr>
       <tr><td><b>Wet spot or soft area</b></td><td>Run history, rain, and recent hand-watering.</td><td>Look for a leaking valve, a broken lateral or a head that does not close.</td></tr>
-      <tr><td><b>Water use is higher than the budget</b></td><td>Compare the meter with run times and weather (Water Audits → Budget vs actual).</td><td>Run a flow check (Water Audits → Flow check) and look for leaks or a station that runs too long.</td></tr>
-      <tr><td><b>Controller offline or no weather data</b></td><td>Power, network or cellular connection, and the controller’s date and time.</td><td>Contact the controller vendor. Until it is back, record the ET from another source (ET Data) and check the field by hand.</td></tr>
+      <tr><td><b>Water use is higher than the budget</b></td><td>Compare the city meter with run times and weather (Water Audits → Budget vs actual and GPM calculator).</td><td>Run a flow check (Water Audits → Flow check) and look for leaks or a station that runs too long.</td></tr>
+      <tr><td><b>Controller offline or no weather data</b></td><td>Power, network or cellular connection, and the controller’s date and time.</td><td>Contact the controller vendor. Until it is back, record the ET from the local NOAA data (ET Data) and check the field by hand.</td></tr>
     </table></div></div>
   </section>
 </main>
@@ -55,18 +66,23 @@
 <script>
 (function () {
   const W = WWS, C = W.C;
-  W.shell('irrigation', 'Irrigation – Maintenance & Reference', 'Equipment register · game-day, weekly, monthly, start-up and winterization checklists');
+  W.shell('irrigation', 'Irrigation – Maintenance & Reference', 'Hunter ACC2 · ICV valves · ICD-100 decoders · city water · checklists and completed runs');
   document.querySelector('#draft').innerHTML = W.draftBanner();
+  const $ = (s) => document.querySelector(s);
 
   const today = C.todayIso();
-  W.dataTable(document.querySelector('#equipment'), {
+  const eq = W.dataTable($('#equipment'), {
     key: 'irr.equipment', title: 'Equipment register', csvName: 'equipment-register', pageSize: 200,
     sort: { key: 'item', dir: 'asc' },
+    onChange: () => glance(),
     columns: [
       { key: 'item', label: 'Item / ID', type: 'text' },
-      { key: 'type', label: 'Type', type: 'select', options: ['Controller', 'Weather station', 'Rain sensor', 'Flow sensor', 'Master valve', 'Pump station', 'Backflow preventer', 'Water meter', 'Moisture sensor', 'Zone valve', 'Valve box', 'Quick coupler', 'Other'] },
-      { key: 'location', label: 'Location', type: 'text' },
+      { key: 'type', label: 'Type', type: 'select', options: ['Controller', 'Decoder', 'Zone valve', 'Sprinkler heads', 'Quick coupler', 'Gate valve', 'Backflow preventer', 'Water meter', 'Weather station', 'Rain sensor', 'Flow sensor', 'Master valve', 'Pump station', 'Moisture sensor', 'Valve box', 'Other'] },
+      { key: 'zone', label: 'Zone', type: 'text' },
+      { key: 'qty', label: 'Qty', type: 'number', step: 1 },
+      { key: 'size', label: 'Size', type: 'text' },
       { key: 'make', label: 'Make / model', type: 'text' },
+      { key: 'location', label: 'Location', type: 'text' },
       { key: 'serial', label: 'Serial / tag', type: 'text' },
       { key: 'installed', label: 'Installed', type: 'date' },
       { key: 'serviced', label: 'Last service', type: 'date' },
@@ -83,7 +99,48 @@
     defaults: () => ({ condition: 'Unknown' })
   });
 
-  (window.WWS_CHECKLISTS || []).forEach((c) => W.checklist(document.querySelector('#chk-' + c.id), c));
+  function glance() {
+    const rows = W.store.get('irr.equipment', []);
+    const sum = (t) => rows.filter((r) => r.type === t).reduce((s, r) => s + (C.num(r.qty) === null ? 1 : C.num(r.qty)), 0);
+    const kpi = (v, l) => '<div class="kpi"><b>' + W.esc(v) + '</b><span>' + W.esc(l) + '</span></div>';
+    $('#glance').innerHTML = kpi('Hunter ACC2', 'Controller') + kpi('Hunter ICV · 1.5"', 'Zone valves (' + sum('Zone valve') + ' in register; size per site owner)') +
+      kpi('Hunter ICD-100', 'Decoders (quantity Need Verified)') + kpi('City water', 'Supply, with a municipal backflow') + kpi(String(sum('Sprinkler heads')), 'Heads in register (Atlas)');
+  }
+  glance();
+
+  async function loadAtlas(auto) {
+    const msg = $('#atlasMsg');
+    msg.className = 'msg';
+    msg.textContent = 'Loading…';
+    try {
+      const res = await Promise.all(['heads', 'components'].map((k) => fetch('assets/site-data/' + k + '.geojson').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })));
+      const out = eq.upsert(C.atlasEquipment(res[0], res[1]), 'item', () => true);
+      msg.textContent = 'Atlas equipment: ' + out.added + ' added, ' + out.kept + ' already in the register (left unchanged).';
+      glance();
+    } catch (e) {
+      msg.className = 'msg err';
+      msg.textContent = (auto ? 'Could not load the Atlas equipment automatically: ' : 'Could not load Atlas equipment: ') + e.message + '. If you opened the file directly, serve the portal over HTTP, or add rows by hand.';
+    }
+  }
+  $('#loadAtlas').addEventListener('click', () => loadAtlas(false));
+  if (W.store.get('irr.equipment', null) === null) loadAtlas(true);
+
+  const runs = W.dataTable($('#runs'), {
+    key: 'irr.runs', title: 'Completed checklist runs', csvName: 'irrigation-runs', pageSize: 100,
+    sort: { key: 'date', dir: 'desc' },
+    defaults: () => ({ date: today }),
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'checklist', label: 'Checklist', type: 'text', suggest: () => (window.WWS_CHECKLISTS || []).map((c) => c.title) },
+      { key: 'tech', label: 'Technician', type: 'text' },
+      { key: 'pct', label: 'Complete (%)', type: 'number' },
+      { key: 'done', label: 'Steps done', type: 'number' },
+      { key: 'total', label: 'Steps total', type: 'number' },
+      { key: 'notes', label: 'Step notes', type: 'note' }
+    ]
+  });
+
+  (window.WWS_CHECKLISTS || []).forEach((c) => W.checklist($('#chk-' + c.id), Object.assign({}, c, { onSaved: () => runs.refresh() })));
   W.initTabs();
 })();
 </script>

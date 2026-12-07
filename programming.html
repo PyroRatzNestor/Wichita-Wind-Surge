@@ -38,10 +38,15 @@
 
   <section class="panel" data-tab="programs" data-label="Program sheet">
     <div class="card"><div class="info">
-      Record what is actually loaded in the controller (WeatherTRAK, Baseline or other) so changes can be checked later. Log every change in <a href="records.html#changes">Records → Program changes</a>.
-      <div class="na"><b>Controller model, program names and water window are not on file.</b> Everything below is <span class="nv">Need Verified</span> against the installed controller.</div>
+      Record what is actually loaded in the controller (the Hunter ACC2, or another controller) so changes can be checked later. Log every change on the <a href="#changes" data-goto="changes">Change log</a> tab.
+      <div class="na"><b>Program names, water window and the number of programs are not on file.</b> Everything below is <span class="nv">Need Verified</span> against the installed Hunter ACC2.</div>
     </div></div>
     <div class="card" id="programs"></div>
+  </section>
+
+  <section class="panel" data-tab="changes" data-label="Change log">
+    <div class="card"><div class="info">Every change made to a controller, program, schedule or station (run time, start time, Kc, root depth, MAD, seasonal adjust, water budget, moisture limits). Writing down the old and new value makes it possible to roll back, and to see what changed before a problem appeared. Physical repairs go in <a href="records.html#repairs">Records → Repairs log</a>.</div></div>
+    <div class="card" id="changes"></div>
   </section>
 
   <section class="panel" data-tab="calc" data-label="Calculators">
@@ -103,7 +108,7 @@
       <tr><td><b>Water budget</b></td><td>Seasonal adjust / water budget % <span class="nv">Need Verified</span> for the installed model.</td><td>Target monthly flow per flow biCoder in GPM, with a defined reaction when reached.</td><td>Adjust at system, program, schedule or station level; monthly report card.</td><td><a href="water-audit.html">Water Audits</a> → budget vs actual; seasonal adjust % on Program sheet</td></tr>
       <tr><td><b>Flow monitoring</b></td><td>Flow sensor and master valve <span class="nv">Need Verified</span>.</td><td>Compares actual and expected flow; alerts or acts when limits are exceeded.</td><td>Flow log graph for leak and break detection.</td><td>Water Audits → Flow check (deviation flag)</td></tr>
       <tr><td><b>Water window / restrictions</b></td><td>—</td><td>Time available for watering through the system.</td><td>Water around play, maintenance and events.</td><td>Program sheet; game-day checklist</td></tr>
-      <tr><td><b>Manual and hand-watering</b></td><td>—</td><td>Manual start of a zone, all zones or a program.</td><td>Hand-watering and short syringe cycles are tracked separately.</td><td>Log in Records → Maintenance log</td></tr>
+      <tr><td><b>Manual and hand-watering</b></td><td>—</td><td>Manual start of a zone, all zones or a program.</td><td>Hand-watering and short syringe cycles are tracked separately.</td><td>Note it in the checklist run notes</td></tr>
       <tr><td><b>Reports</b></td><td>—</td><td>Soil-moisture sensor data report with limit lines.</td><td>Station run time, alarms, monthly flow, yearly water use and rainfall.</td><td>Every table → CSV; every page → PDF</td></tr>
     </table></div>
     <div class="info"><b>Sources reviewed:</b>
@@ -123,7 +128,7 @@
 <script>
 (function () {
   const W = WWS, C = W.C, num = C.num, fmt = W.fmt;
-  W.shell('programming', 'Controller Programming & Zone Data Sheets', 'WeatherTRAK / Baseline-style zone data · turf blends · calculators');
+  W.shell('programming', 'Controller Programming & Zone Data Sheets', 'Hunter ACC2 programs · WeatherTRAK / Baseline-style zone data · turf blends · calculators · change log');
   $('#draft').innerHTML = W.draftBanner();
   function $(s) { return document.querySelector(s); }
 
@@ -165,7 +170,7 @@
     context: ctxZones,
     columns: [
       { key: 'zone', label: 'Zone / station', type: 'text' },
-      { key: 'controller', label: 'Controller', type: 'select', options: ['WeatherTRAK', 'Baseline', 'Other'] },
+      { key: 'controller', label: 'Controller', type: 'select', options: ['Hunter ACC2', 'WeatherTRAK', 'Baseline', 'Other'] },
       { key: 'program', label: 'Program', type: 'text' },
       { key: 'area', label: 'Field area', type: 'text', suggest: W.areas },
       { key: 'blend', label: 'Turf blend', type: 'text', suggest: W.blendNames },
@@ -199,7 +204,7 @@
   W.dataTable($('#programs'), {
     key: 'prog.programs', title: 'Controller programs', csvName: 'controller-programs', pageSize: 100,
     columns: [
-      { key: 'controller', label: 'Controller', type: 'select', options: ['WeatherTRAK', 'Baseline', 'Other'] },
+      { key: 'controller', label: 'Controller', type: 'select', options: ['Hunter ACC2', 'WeatherTRAK', 'Baseline', 'Other'] },
       { key: 'program', label: 'Program', type: 'text' },
       { key: 'mode', label: 'Mode', type: 'select', options: ['ET-based', 'Time-based', 'Moisture-based (sensor limits)', 'Manual / syringe'] },
       { key: 'start', label: 'Start time(s)', type: 'text' },
@@ -215,6 +220,23 @@
 
   /* calculators */
   const read = (id) => num($('#' + id).value);
+  W.dataTable($('#changes'), {
+    key: 'rec.changes', title: 'Change log', csvName: 'program-changes', pageSize: 100,
+    sort: { key: 'date', dir: 'desc' },
+    defaults: () => ({ date: C.todayIso(), controller: 'Hunter ACC2' }),
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'controller', label: 'Controller', type: 'select', options: ['Hunter ACC2', 'WeatherTRAK', 'Baseline', 'Other'] },
+      { key: 'level', label: 'Level', type: 'select', options: ['System', 'Program', 'Schedule', 'Station'] },
+      { key: 'target', label: 'Program / zone', type: 'text', suggest: W.zoneLabels },
+      { key: 'param', label: 'Setting changed', type: 'text', suggest: () => ['Run time', 'Start time', 'Water days', 'Seasonal adjust %', 'Kc / plant type', 'Root depth', 'MAD', 'Cycle / soak', 'Water window', 'Moisture lower limit', 'Moisture upper limit', 'Flow limit', 'Water budget', 'Decoder address'] },
+      { key: 'old', label: 'Old value', type: 'text' },
+      { key: 'new', label: 'New value', type: 'text' },
+      { key: 'why', label: 'Reason', type: 'note' },
+      { key: 'by', label: 'Changed by', type: 'text' }
+    ]
+  });
+
   const kpi = (label, val) => '<div class="kpi"><b>' + (val === null || val === '' ? '—' : val) + '</b><span>' + label + '</span></div>';
   function runCalc() {
     const et = read('c_et'), kc = read('c_kc'), days = read('c_days') || 1, eff = read('c_eff'), pr = read('c_pr'), inf = read('c_inf'), soak = read('c_soak'), area = read('c_area');

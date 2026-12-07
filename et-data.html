@@ -19,10 +19,30 @@
   <div id="tabs"></div>
 
   <section class="panel" data-tab="daily" data-label="Daily ET data">
-    <div class="card"><h2>Get ET data <span>history · recent · forecast</span></h2><div class="body">
+    <div class="card"><h2>Local NOAA data <span>Wichita Eisenhower Airport (KICT) · primary source</span></h2><div class="body">
       <div class="info" style="padding-left:0;padding-right:0">
-        Daily reference ET (ET0) and rain for the ballpark. Load it from <b>Open-Meteo</b> (a free modeled-weather service), or add and import your own numbers from the controller’s or an on-site weather station’s ET report. Rows you type or import are never overwritten by a fetch. ET values are in <b>inches</b>.
-        <div class="warn"><b>Check before relying on this:</b> Open-Meteo’s free service is <b>for non-commercial use only</b> (under 10,000 calls a day). A professional ball club should confirm whether its terms allow this use or take a commercial plan. Its history comes from the ERA5 reanalysis (about 25 km grid, roughly 5 days behind), so it is <b>modeled</b>, not measured at the stadium. Compare it with the WeatherTRAK / on-site station ET before changing programs. Only the stadium’s latitude and longitude are sent.</div>
+        Daily high, low and rain come from <b>NOAA NCEI GHCN-Daily</b> for <b>Wichita Dwight D. Eisenhower National Airport (KICT, station USW00003928)</b>, about <span id="kictMiles">5</span> miles southwest of the ballpark. Values are in inches and °F.
+        <div class="added"><b>ET0 is an estimate.</b> NOAA does not publish evapotranspiration, so ET0 is calculated from the day’s high and low and the latitude with the <b>Hargreaves–Samani</b> equation (FAO-56, eq. 52). It is useful for trends and scheduling, but it is not a measured value and usually reads a little different from Penman–Monteith stations. Rain is measured at the airport, not at the stadium, and summer storms can miss one site and hit the other. Rows are tagged <b>NOAA KICT + Hargreaves ET0</b>.</div>
+        <div class="warn"><b>Wichita State campus:</b> no NOAA GHCN-Daily station could be confirmed on the Wichita State campus, so it is not offered here. If you know a station ID near the campus, choose <b>Other NOAA station</b>. Weather Underground and Kansas Mesonet links are on the <a href="#local">Local sources</a> tab.</div>
+      </div>
+      <div class="grid tight">
+        <label class="f">Station<select id="nStation"><option value="USW00003928">Wichita Eisenhower Airport (KICT) – USW00003928</option><option value="other">Other NOAA station…</option></select></label>
+        <label class="f" id="nOtherWrap" hidden>Other station ID<input type="text" id="nOther" maxlength="20" placeholder="e.g. USW00003928"></label>
+        <label class="f">Start<input type="date" id="nStart"></label>
+        <label class="f">End<input type="date" id="nEnd"></label>
+      </div>
+      <div class="btns noprint">
+        <button type="button" class="b go" id="nRecent">Fetch last 30 days</button>
+        <button type="button" class="b" id="nRange">Fetch date range</button>
+        <button type="button" class="b g" id="nFill">Fill blank ET0 from High/Low</button>
+      </div>
+      <div class="msg" id="nMsg"></div>
+      <div class="muted">If the browser cannot reach NOAA (offline, blocked or refused), download the daily data from <a href="https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:USW00003928/detail" target="_blank" rel="noopener noreferrer">NOAA Climate Data Online</a> as CSV in <b>Standard</b> units and use <b>Import CSV</b> below (columns DATE, PRCP, TMAX, TMIN are recognized), then press <b>Fill blank ET0</b>.</div>
+    </div></div>
+    <div class="card"><h2>Backup and forecast <span>Open-Meteo · modeled weather</span></h2><div class="body">
+      <div class="info" style="padding-left:0;padding-right:0">
+        Use this for the <b>16-day forecast</b> that the Predictive schedule needs, or to fill gaps. NOAA rows are never overwritten by it, and neither are rows you type or import; NOAA overwrites Open-Meteo rows for the same date. ET values are in <b>inches</b>.
+        <div class="warn"><b>Check before relying on this:</b> Open-Meteo’s free service is <b>for non-commercial use only</b> (under 10,000 calls a day). A professional ball club should confirm whether its terms allow this use or take a commercial plan. Its history comes from the ERA5 reanalysis (about 25 km grid, roughly 5 days behind), so it is <b>modeled</b>, not measured at the stadium. Compare it with the local NOAA data or an on-site station before changing programs. Only the stadium’s latitude and longitude are sent.</div>
       </div>
       <div class="grid tight">
         <label class="f">Latitude<input type="number" step="any" id="lat"></label>
@@ -37,6 +57,19 @@
       <div class="msg" id="fetchMsg"></div>
     </div></div>
     <div class="card" id="daily"></div>
+  </section>
+
+  <section class="panel" data-tab="local" data-label="Local sources">
+    <div class="card"><div class="info">
+      Where to cross-check the numbers. The portal pulls only from NOAA and Open-Meteo directly; the other sites are links, because Weather Underground and most station networks do not offer a free no-key data feed. To use their numbers, type them into the Daily ET table or import a CSV, and set the Source to say where they came from.
+      <div class="warn">Weather Underground personal stations (PWS) are owned and maintained by individuals. Their sensors are not calibrated to a standard, so use them to cross-check, and name the station in Source or Notes if you copy a value.</div>
+    </div></div>
+    <div class="card"><h2>Official and reference sources</h2><div class="body"><ul id="srcLinks"></ul></div></div>
+    <div class="card"><h2>Weather Underground stations <span>your list</span></h2>
+      <div class="info">Add any station you trust (an airport code like <b>KICT</b>, or a PWS ID near the ballpark or Wichita State). Each station gets a Weather Underground link below. IDs are letters, numbers, - or _ only.</div>
+      <div id="wuTable"></div>
+      <div class="body"><ul id="wuLinks"></ul></div>
+    </div>
   </section>
 
   <section class="panel" data-tab="summary" data-label="Historical summary">
@@ -56,7 +89,7 @@
   <section class="panel" data-tab="predict" data-label="Predictive schedule">
     <div class="card"><div class="info">
       A simplified <b>soil-depletion model</b> in the spirit of WeatherTRAK’s: each day the root zone loses water to crop ET (ET0 × Kc) and gains effective rain. When depletion reaches the allowed amount (MAD), a refill irrigation is scheduled. Days use the forecast where you have it, observed data otherwise, and the <b>average of past years for that date</b> (±7 days) when neither exists. Future rain is assumed to be zero unless forecast.
-      <div class="warn"><b>Planning aid only.</b> This does not control the irrigation system. Compare it with the schedule the WeatherTRAK or Baseline controller actually produces, and always treat field checks (moisture readings, probe, visual stress) as the final say. Efficiency, precipitation rate, root depth and MAD must come from the Programming sheet and are <span class="nv">Need Verified</span>.</div>
+      <div class="warn"><b>Planning aid only.</b> This does not control the irrigation system. Compare it with the schedule the Hunter ACC2 (or other controller) actually runs, and always treat field checks (moisture readings, probe, visual stress) as the final say. Efficiency, precipitation rate, root depth and MAD must come from the Programming sheet and are <span class="nv">Need Verified</span>.</div>
     </div>
     <div class="grid">
       <label class="f">Load from zone<select id="pz"></select></label>
@@ -79,6 +112,11 @@
       <div class="tablewrap"><table class="st" id="pTable"></table></div>
     </div></div>
   </section>
+
+  <section class="panel" data-tab="events" data-label="Weather & events">
+    <div class="card"><div class="info">A short diary of storms, heat, freezes, tarp on/off, home games, concerts and closures, and what they did to the turf or the watering plan. Daily rain and ET numbers go in the <a href="#daily">Daily ET data</a> tab.</div></div>
+    <div class="card" id="events"></div>
+  </section>
 </main>
 <script src="assets/js/core.js"></script>
 <script src="assets/js/ui.js"></script>
@@ -87,7 +125,7 @@
   const W = WWS, C = W.C, num = C.num, fmt = W.fmt, esc = W.esc;
   const $ = (s) => document.querySelector(s);
   const today = C.todayIso();
-  W.shell('et', 'ET Data – Historical & Predictive', 'Daily ET0 · rain · soil-depletion schedule');
+  W.shell('et', 'ET Data – Historical & Predictive', 'Local NOAA daily data · ET0 estimate · soil-depletion schedule · weather log');
   $('#draft').innerHTML = W.draftBanner();
 
   const prof = W.profile.get();
@@ -96,24 +134,99 @@
   $('#hStart').value = C.addDays(today, -365);
   ['lat', 'lon'].forEach((id) => $('#' + id).addEventListener('change', () => W.profile.set({ [id]: num($('#' + id).value) })));
 
+  const KICT = { id: 'USW00003928', label: 'NOAA KICT', lat: 37.64753, lon: -97.42999 };
+  const miles = (lat1, lon1, lat2, lon2) => {
+    const R = 3958.8, rad = Math.PI / 180;
+    const a = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  };
+  if (num(prof.lat) !== null && num(prof.lon) !== null) $('#kictMiles').textContent = fmt(miles(prof.lat, prof.lon, KICT.lat, KICT.lon), 0);
+
   const daily = W.dataTable($('#daily'), {
     key: 'et.daily', title: 'Daily ET table', csvName: 'daily-et', pageSize: 60, upsertKey: 'date',
     sort: { key: 'date', dir: 'desc' }, importDefaults: { source: 'CSV import' },
-    help: 'Import a CSV with columns <b>Date, ET0 (in), Rain (in)</b> (High/Low and Source optional). Dates may be YYYY-MM-DD or M/D/YYYY. Importing replaces rows with the same date.',
+    help: 'Import a CSV with columns <b>Date, ET0 (in), Rain (in)</b> (High/Low and Source optional). NOAA Climate Data Online exports (DATE, PRCP, TMAX, TMIN) work if downloaded in <b>Standard</b> units; use <b>Fill blank ET0</b> afterward. Dates may be YYYY-MM-DD or M/D/YYYY. Importing replaces rows with the same date.',
     defaults: () => ({ date: today, source: 'Manual' }),
     columns: [
       { key: 'date', label: 'Date', type: 'date' },
       { key: 'et0', label: 'ET0 (in)', type: 'number', step: '0.001', aliases: ['et0', 'eto', 'et', 'daily et', 'reference et'] },
-      { key: 'rain', label: 'Rain (in)', type: 'number', step: '0.01', aliases: ['rain', 'precip', 'precipitation'] },
+      { key: 'rain', label: 'Rain (in)', type: 'number', step: '0.01', aliases: ['rain', 'precip', 'precipitation', 'prcp'] },
       { key: 'tmax', label: 'High (°F)', type: 'number', aliases: ['high', 'tmax', 'max temp'] },
       { key: 'tmin', label: 'Low (°F)', type: 'number', aliases: ['low', 'tmin', 'min temp'] },
-      { key: 'source', label: 'Source', type: 'text', suggest: () => ['Manual', 'WeatherTRAK', 'On-site station', 'Open-Meteo', 'CSV import'] },
+      { key: 'source', label: 'Source', type: 'text', suggest: () => ['NOAA KICT + Hargreaves ET0', 'NOAA KICT', 'Weather Underground (station ID)', 'Kansas Mesonet', 'Manual', 'Hunter ACC2 / on-site station', 'Open-Meteo', 'CSV import'] },
       { key: 'kind', label: 'Type', calc: (r) => (r.date ? (r.date > today || C.isForecastRow(r) ? { v: 'Forecast', cls: 'mid' } : { v: 'Observed', cls: 'good' }) : '') }
     ],
     onChange: () => { renderSummary(); renderPredict(); }
   });
 
-  /* ---------- fetch ---------- */
+  W.dataTable($('#events'), {
+    key: 'rec.events', title: 'Weather & events', csvName: 'weather-and-events', pageSize: 100,
+    sort: { key: 'date', dir: 'desc' },
+    defaults: () => ({ date: today }),
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'type', label: 'Type', type: 'select', options: ['Rain', 'Storm / hail', 'Wind', 'Heat', 'Freeze / frost', 'Home game', 'Concert / event', 'Field closure', 'Tarp on / off', 'Other'] },
+      { key: 'rain', label: 'Rain (in)', type: 'number', step: '0.01' },
+      { key: 'detail', label: 'Detail', type: 'note' },
+      { key: 'impact', label: 'Effect on turf / watering', type: 'note' },
+      { key: 'by', label: 'Logged by', type: 'text' }
+    ]
+  });
+
+  /* ---------- NOAA / NCEI fetch (primary) ---------- */
+  const nMsg = (t, err) => { const m = $('#nMsg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); };
+  $('#nEnd').value = C.addDays(today, -1);
+  $('#nStart').value = C.addDays(today, -30);
+  $('#nStation').addEventListener('change', () => { $('#nOtherWrap').hidden = $('#nStation').value !== 'other'; });
+  const stationInfo = () => {
+    if ($('#nStation').value !== 'other') return KICT;
+    const id = $('#nOther').value.trim().replace(/^GHCND:/i, '').toUpperCase();
+    return { id, label: 'NOAA ' + id, lat: num($('#lat').value) === null ? prof.lat : num($('#lat').value) };
+  };
+  const protectNoaa = (ex) => !/^(open-meteo|noaa)/i.test(ex.source || '');
+  async function runNoaa(btn, start, end) {
+    let st, url;
+    try {
+      st = stationInfo();
+      url = C.nceiUrl({ station: st.id, start, end });
+    } catch (e) { nMsg(e.message, true); return; }
+    if (C.normalizeDate(start) > C.normalizeDate(end)) { nMsg('Start must be on or before the end date.', true); return; }
+    if (C.daysBetween(C.normalizeDate(start), C.normalizeDate(end)) > 3660) { nMsg('Please fetch at most 10 years at a time.', true); return; }
+    btn.disabled = true;
+    nMsg('Fetching from NOAA…');
+    try {
+      let res;
+      try { res = await fetch(url); } catch (e) { throw new Error('Could not reach NOAA from this browser (offline, blocked or refused). Download the CSV from Climate Data Online and use Import CSV instead.'); }
+      if (!res.ok) throw new Error('NOAA returned ' + res.status + '. Check the station ID and dates, or use the CSV import.');
+      const rows = C.parseNceiDaily(await res.json(), st.label, st.lat);
+      if (!rows.length) { nMsg('NOAA returned no daily records for ' + st.id + ' in that range (the most recent day or two may not be posted yet).', true); return; }
+      const r = daily.upsert(rows, 'date', protectNoaa);
+      const noEt = rows.filter((x) => x.et0 === '').length;
+      nMsg('Loaded ' + rows.length + ' days from ' + st.id + ': ' + r.added + ' added, ' + r.updated + ' updated' + (r.kept ? ', ' + r.kept + ' kept (your own rows)' : '') + (noEt ? '. ' + noEt + ' day(s) had no high/low, so ET0 is blank.' : '.'));
+    } catch (e) { nMsg(e.message, true); } finally { btn.disabled = false; }
+  }
+  $('#nRecent').addEventListener('click', (e) => runNoaa(e.target, C.addDays(today, -30), C.addDays(today, -1)));
+  $('#nRange').addEventListener('click', (e) => {
+    const s = C.normalizeDate($('#nStart').value), en = C.normalizeDate($('#nEnd').value);
+    if (!s || !en) { nMsg('Enter a valid start and end date.', true); return; }
+    runNoaa(e.target, s, en);
+  });
+  $('#nFill').addEventListener('click', () => {
+    const lat = num($('#lat').value) === null ? prof.lat : num($('#lat').value);
+    let n = 0;
+    daily.rows().forEach((r) => {
+      if (num(r.et0) !== null || !r.date || r.date > today) return;
+      const et = C.hargreavesEt0In(r.tmax, r.tmin, lat, r.date);
+      if (et === null) return;
+      r.et0 = C.round(et, 3);
+      if (!/hargreaves/i.test(r.source || '')) r.source = (r.source ? r.source + ' + ' : '') + 'Hargreaves ET0';
+      n++;
+    });
+    if (n) { W.store.set('et.daily', daily.rows()); daily.render(); renderSummary(); renderPredict(); }
+    nMsg(n ? 'Estimated ET0 for ' + n + ' day(s) from the high and low (Hargreaves–Samani).' : 'No rows need it: every past day with a High and Low already has ET0.');
+  });
+
+  /* ---------- Open-Meteo fetch (backup and forecast) ---------- */
   const msg = (t, err) => { const m = $('#fetchMsg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); };
   async function getRows(opts) {
     const url = C.openMeteoUrl(Object.assign({ lat: $('#lat').value, lon: $('#lon').value, timezone: prof.tz }, opts));
@@ -134,7 +247,7 @@
       const rows = await getRows(opts);
       if (!rows.length) { msg('Open-Meteo returned no ET values for that range.', true); return; }
       const r = daily.upsert(rows, 'date', protect);
-      msg('Loaded ' + rows.length + ' days: ' + r.added + ' added, ' + r.updated + ' updated' + (r.kept ? ', ' + r.kept + ' kept (your own rows)' : '') + '.');
+      msg('Loaded ' + rows.length + ' days: ' + r.added + ' added, ' + r.updated + ' updated' + (r.kept ? ', ' + r.kept + ' kept (NOAA or your own rows)' : '') + '.');
     } catch (e) { msg(e.message, true); } finally { btn.disabled = false; }
   }
   $('#fetchRecent').addEventListener('click', (e) => run(e.target, { mode: 'forecast', pastDays: 14, forecastDays: 16 }));
@@ -148,6 +261,43 @@
     if (C.daysBetween(s, en) > 3660) { msg('Please fetch at most 10 years at a time.', true); return; }
     run(e.target, { mode: 'archive', start: s, end: en });
   });
+
+  /* ---------- local sources and Weather Underground list ---------- */
+  const [wy, wm, wd] = today.split('-').map(Number);
+  const wuDate = wy + '-' + wm + '-' + wd;
+  const linkLi = (href, text, note) => '<li><a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(text) + '</a>' + (note ? ' – ' + esc(note) : '') + '</li>';
+  $('#srcLinks').innerHTML =
+    linkLi('https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:USW00003928/detail', 'NOAA Climate Data Online: Wichita Eisenhower Airport (USW00003928)', 'daily summaries; order CSV in Standard units') +
+    linkLi('https://www.ncei.noaa.gov/support/access-data-service-api-user-documentation', 'NOAA Access Data Service documentation', 'the service the Fetch button calls') +
+    linkLi('https://www.weather.gov/ict/', 'National Weather Service, Wichita', 'forecast, climate and rainfall reports') +
+    linkLi('https://forecast.weather.gov/data/obhistory/KICT.html', 'NWS recent observations at KICT', 'hourly temperature and rain for the last few days') +
+    linkLi('https://www.wunderground.com/weather/us/ks/wichita', 'Weather Underground: Wichita') +
+    linkLi('https://www.wunderground.com/history/daily/us/ks/wichita/KICT/date/' + wuDate, 'Weather Underground history: KICT for today (' + wuDate + ')', 'same airport as the NOAA station') +
+    linkLi('https://www.wunderground.com/wundermap?lat=37.7189&lon=-97.2930', 'WunderMap near Wichita State University', 'find personal stations on or near campus, then add the ID below') +
+    linkLi('https://mesonet.k-state.edu/agriculture/et/', 'Kansas Mesonet: reference ET', 'measured weather and ET; check the map for the nearest station') +
+    linkLi('https://mesonet.k-state.edu/', 'Kansas Mesonet home');
+  const wu = W.dataTable($('#wuTable'), {
+    key: 'et.wuStations', title: 'Weather Underground stations', csvName: 'wu-stations', pageSize: 50,
+    seed: () => [{ id: 'KICT', place: 'Wichita Eisenhower Airport', kind: 'Airport (METAR)', notes: 'Same airport as the NOAA station above.' }],
+    onChange: () => renderWuLinks(),
+    columns: [
+      { key: 'id', label: 'Station ID', type: 'text' },
+      { key: 'place', label: 'Place / owner', type: 'text', suggest: () => ['Wichita Eisenhower Airport', 'Near Equity Bank Park', 'Wichita State campus'] },
+      { key: 'kind', label: 'Kind', type: 'select', options: ['Airport (METAR)', 'Personal weather station'] },
+      { key: 'notes', label: 'Notes', type: 'note' }
+    ]
+  });
+  function renderWuLinks() {
+    const items = wu.rows().filter((r) => /^[A-Za-z0-9_-]{3,30}$/.test(String(r.id || '').trim())).map((r) => {
+      const id = String(r.id).trim();
+      const e = encodeURIComponent(id);
+      const hist = '<a href="https://www.wunderground.com/history/daily/us/ks/wichita/' + e + '/date/' + wuDate + '" target="_blank" rel="noopener noreferrer">history for today</a>';
+      const dash = r.kind === 'Airport (METAR)' ? '' : '<a href="https://www.wunderground.com/dashboard/pws/' + e + '" target="_blank" rel="noopener noreferrer">station page</a> · ';
+      return '<li><b>' + esc(id) + '</b>' + (r.place ? ' – ' + esc(r.place) : '') + ': ' + dash + hist + '</li>';
+    });
+    $('#wuLinks').innerHTML = items.length ? items.join('') : '<li class="muted">Add a station ID above to get links.</li>';
+  }
+  renderWuLinks();
 
   /* ---------- summary ---------- */
   function fillKcPick() {

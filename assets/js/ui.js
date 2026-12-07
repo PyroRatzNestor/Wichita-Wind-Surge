@@ -42,10 +42,22 @@
     }
   };
 
+  // Checklist runs used to be saved under Records; they now live with the page that ran them.
+  (function moveOldRuns() {
+    const old = store.get('rec.runs', null);
+    if (!old) return;
+    const audits = store.get('water.audits', []);
+    const irr = store.get('irr.runs', []);
+    old.forEach((r) => (/audit/i.test(r.checklist || '') ? audits : irr).push(r));
+    store.set('water.audits', audits);
+    store.set('irr.runs', irr);
+    store.remove('rec.runs');
+  })();
+
   /* ---------- site profile and shared lists ---------- */
   const PROFILE_DEFAULT = {
     team: 'Wichita Wind Surge', facility: 'Equity Bank Park', address: '275 S. McLean Blvd., Wichita, KS',
-    lat: 37.6814, lon: -97.3458, tz: 'America/Chicago', controller: '', meterGalPerUnit: 1, rainEffPct: 100
+    lat: 37.6814, lon: -97.3458, tz: 'America/Chicago', controller: 'Hunter ACC2', meterGalPerUnit: 1, rainEffPct: 100
   };
   const profile = {
     get() { return Object.assign({}, PROFILE_DEFAULT, store.get('profile', {})); },
@@ -60,8 +72,8 @@
   /* ---------- page shell ---------- */
   const PAGES = [
     ['home', 'index.html', 'Home'], ['irrigation', 'irrigation.html', 'Irrigation'], ['water', 'water-audit.html', 'Water Audits'],
-    ['et', 'et-data.html', 'ET Data'], ['moisture', 'moisture.html', 'Turf Moisture'], ['records', 'records.html', 'Records'],
-    ['programming', 'programming.html', 'Programming'], ['site-data', 'site-data.html', 'Site Data'], ['reference', 'reference.html', 'Reference']
+    ['et', 'et-data.html', 'ET Data'], ['moisture', 'moisture.html', 'Turf Moisture'], ['records', 'records.html', 'Records & Site Data'],
+    ['programming', 'programming.html', 'Programming'], ['reference', 'reference.html', 'Reference']
   ];
   function shell(pageId, title, subtitle) {
     const p = profile.get();
@@ -346,6 +358,7 @@
   /* ---------- checklists (Branch-367 model: steps, notes, tags, sources, progress) ---------- */
   function checklist(host, cfg) {
     const KEY = 'chk.' + cfg.id;
+    const dest = cfg.saveTo || { key: 'irr.runs', label: 'Irrigation → Completed runs' };
     let st = store.get(KEY, null) || { job: {}, checks: {}, notes: {}, ts: {} };
     const save = () => store.set(KEY, st);
     const tagify = (t) => esc(t).replace(/^ADDED:\s*/, '<span class="tag">ADDED</span>').replace(/^VERIFY:\s*/, '<span class="tag v">VERIFY</span>');
@@ -356,7 +369,7 @@
       '<div class="card"><div class="info">' + (cfg.desc || '') + '<div class="bar"><div data-bar></div></div><span class="muted" data-pct></span>' +
       '<div class="btns noprint"><button type="button" class="b g" data-a="expand">Expand all</button><button type="button" class="b g" data-a="collapse">Collapse all</button>' +
       '<button type="button" class="b" data-a="csv">Export run CSV</button><button type="button" class="b" data-print="tab">Print / Save PDF</button>' +
-      '<button type="button" class="b go" data-a="complete">Complete run &amp; save to Records</button><button type="button" class="b d" data-a="reset">Discard / reset</button></div></div></div>' +
+      '<button type="button" class="b go" data-a="complete">Complete run &amp; save to ' + esc(dest.label) + '</button><button type="button" class="b d" data-a="reset">Discard / reset</button></div></div></div>' +
       cfg.sections.map((s) => '<div class="card fold" data-sec="' + s.id + '"><h2>' + esc(s.title) + '<span data-ct></span></h2><div class="body">' + (s.desc ? '<div class="added">' + esc(s.desc) + '</div>' : '') +
         s.items.map((it, i) => {
           const id = s.id + '_' + i;
@@ -417,15 +430,16 @@
       } else if (a === 'complete') {
         const r = refresh();
         if (!r.done) { alert('Nothing is checked yet.'); return; }
-        if (!confirm('Save this run to Records and start a new one?' + (r.done < r.total ? '\n' + (r.total - r.done) + ' step(s) are not checked and will be recorded as incomplete.' : ''))) return;
+        if (!confirm('Save this run to ' + dest.label + ' and start a new one?' + (r.done < r.total ? '\n' + (r.total - r.done) + ' step(s) are not checked and will be recorded as incomplete.' : ''))) return;
         const noted = items().filter((x) => st.notes[x.id]).map((x) => x.it.t.replace(/^(ADDED|VERIFY):\s*/, '').slice(0, 60) + ': ' + st.notes[x.id]);
-        const runs = store.get('rec.runs', []);
+        const runs = store.get(dest.key, []);
         runs.unshift({ _id: uid(), date: st.job.date || C.todayIso(), checklist: cfg.title, tech: st.job.tech || '', pct: r.p, done: r.done, total: r.total, notes: noted.join(' | ') });
-        store.set('rec.runs', runs);
+        store.set(dest.key, runs);
+        if (cfg.onSaved) cfg.onSaved();
         st = { job: {}, checks: {}, notes: {}, ts: {} };
         save();
         refresh();
-        alert('Run saved to Records → Checklist runs.');
+        alert('Run saved to ' + dest.label + '.');
       }
     });
     refresh();

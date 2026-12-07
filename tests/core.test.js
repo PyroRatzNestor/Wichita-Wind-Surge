@@ -152,3 +152,73 @@ test('targetStatus and stats', () => {
   assert.equal(C.targetStatus(20, '', ''), 'No target set');
   close(C.stats([10, 20, 30]).sd, 10);
 });
+
+test('Ra matches FAO-56 Example 8 and Hargreaves ET0 is plausible for Wichita', () => {
+  close(C.extraterrestrialRadiation(-20, C.julianDay('2001-09-03')), 32.2, 0.1);
+  const july = C.hargreavesEt0In(95, 72, 37.68, '2026-07-15');
+  assert.ok(july > 0.2 && july < 0.3, `July ET0 ${july}`);
+  assert.ok(C.hargreavesEt0In(40, 25, 37.68, '2026-01-15') < 0.06);
+  assert.equal(C.hargreavesEt0In(60, 70, 37.68, '2026-07-15'), null);
+  assert.equal(C.hargreavesEt0In('', 70, 37.68, '2026-07-15'), null);
+});
+
+test('NOAA request URL and GHCN-Daily response parsing', () => {
+  const url = C.nceiUrl({ station: 'GHCND:USW00003928', start: '2026-06-01', end: '6/30/2026' });
+  assert.ok(url.startsWith('https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&stations=USW00003928&startDate=2026-06-01&endDate=2026-06-30'));
+  assert.ok(url.endsWith('&format=json&units=standard'));
+  assert.throws(() => C.nceiUrl({ station: 'x y', start: '2026-06-01', end: '2026-06-30' }));
+  const rows = C.parseNceiDaily([
+    { DATE: '2026-07-01', PRCP: '0.25', TMAX: '93', TMIN: '72' },
+    { DATE: '2026-07-02', PRCP: '0.00' },
+    { STATION: 'x' }
+  ], 'NOAA KICT', 37.68);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].rain, 0.25);
+  assert.equal(rows[0].tmax, 93);
+  assert.ok(rows[0].et0 > 0.2 && rows[0].et0 < 0.3);
+  assert.equal(rows[0].source, 'NOAA KICT + Hargreaves ET0');
+  assert.equal(rows[1].et0, '');
+  assert.equal(rows[1].source, 'NOAA KICT');
+  assert.throws(() => C.parseNceiDaily({ error: 1 }, 'NOAA', 37.68));
+});
+
+test('GPM calculator reproduces the Wind Surge workbook figures', () => {
+  const z1 = C.gpmUse({ design: 13.47, run: 47 }, 4);
+  close(z1.daily, 633.09);
+  close(z1.monthly, 2532.36);
+  assert.equal(z1.basis, 'Design');
+  assert.equal(C.gpmUse({ design: 13.47, actual: 0, run: 47 }, 4).daily, 0);
+  assert.equal(C.gpmUse({ design: 13.47, actual: 12, run: 47 }, 4).basis, 'Actual');
+  assert.equal(C.gpmUse({ design: 13.47 }, 4).daily, null);
+  const sys = C.gpmSystem([{ design: 13.47, run: 47 }, { design: 7.48, run: 62 }, { design: 15.71, run: 40 }, { design: 0, run: 0 }, {}], 4);
+  assert.equal(sys.minutesPerDay, 149);
+  close(sys.daily, 1725.25);
+  close(sys.monthly, 6901);
+  assert.equal(sys.monthlyMinutes, 596);
+  close(C.meterFlowGpm(10, 'ft3', 5), 14.961038961);
+  close(C.meterFlowGpm(1, 'ccf', 50), 14.961038961);
+  assert.equal(C.meterFlowGpm(10, 'ft3', 0), null);
+});
+
+test('Atlas equipment rows come from the real GeoJSON files', () => {
+  const fs = require('node:fs');
+  const read = (n) => JSON.parse(fs.readFileSync(__dirname + '/../assets/site-data/' + n + '.geojson', 'utf8'));
+  const rows = C.atlasEquipment(read('heads'), read('components'));
+  const of = (t) => rows.filter((r) => r.type === t);
+  assert.equal(of('Controller').length, 1);
+  assert.equal(of('Controller')[0].make, 'Hunter ACC2');
+  assert.equal(of('Zone valve').length, 15);
+  assert.equal(of('Zone valve').filter((r) => /Atlas size field says 2"/.test(r.notes)).length, 10);
+  assert.ok(of('Zone valve').every((r) => r.make === 'Hunter ICV' && r.size === '1.5"'));
+  assert.equal(of('Quick coupler')[0].qty, 10);
+  assert.equal(of('Gate valve')[0].qty, 19);
+  const heads = of('Sprinkler heads');
+  assert.equal(heads.length, 15);
+  assert.equal(heads.reduce((s, r) => s + r.qty, 0), 113);
+  assert.equal(heads[0].zone, 'Zone 1');
+  assert.equal(heads[0].qty, 23);
+  assert.equal(heads.find((r) => r.zone === 'Zone 12').make, 'Hunter I-40-SS-HS');
+  assert.equal(of('Decoder')[0].make, 'Hunter ICD-100');
+  assert.equal(of('Backflow preventer').length, 1);
+  assert.equal(new Set(rows.map((r) => r.item)).size, rows.length);
+});

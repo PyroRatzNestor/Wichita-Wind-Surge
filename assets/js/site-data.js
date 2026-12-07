@@ -8,9 +8,6 @@
   let shown = [];
   let bounds;
 
-  W.shell('site-data', 'Site Data', 'Atlas locations · site documents · equipment references');
-  $('#draft').innerHTML = W.draftBanner();
-
   function readFeatures(data, kind) {
     if (!data || data.type !== 'FeatureCollection' || !Array.isArray(data.features)) {
       throw new Error('Invalid ' + kind + ' GeoJSON collection.');

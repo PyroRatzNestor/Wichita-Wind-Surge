@@ -32,6 +32,7 @@ main{max-width:1200px;margin:0 auto;padding:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;padding:12px 14px}
 .grid.tight{padding:6px 0}
 label.f{font-size:.8rem;color:#444;display:block}
+[hidden]{display:none!important}
 .f input,.f select,.f textarea{width:100%;padding:6px;font:inherit;border:1px solid #bbb;border-radius:5px;background:#fff}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:12px 0}
 .tile{background:#fff;border-radius:10px;box-shadow:0 1px 3px #0003;padding:14px;text-decoration:none;color:inherit;display:block;border-top:4px solid var(--g)}
@@ -44,9 +45,9 @@ label.f{font-size:.8rem;color:#444;display:block}
 .kpi b{display:block;font-size:1.25rem}
 .kpi span{font-size:.75rem;color:#555}
 .btns{display:flex;gap:8px;flex-wrap:wrap;padding:8px 0;align-items:center}
-button.b,label.b{padding:8px 13px;border:0;border-radius:6px;background:var(--b);color:#fff;font-size:.88rem;cursor:pointer;display:inline-block}
+button.b,label.b,a.b{padding:8px 13px;border:0;border-radius:6px;background:var(--b);color:#fff;font-size:.88rem;cursor:pointer;display:inline-block;text-decoration:none}
 button.b.g,label.b.g{background:#6b7280}
-button.b.go{background:var(--g)}
+button.b.go,a.b.go{background:var(--g)}
 button.b.d{background:var(--x)}
 button.b.s{padding:4px 8px;font-size:.78rem}
 button.b:disabled{opacity:.5;cursor:default}

@@ -20,16 +20,41 @@
 
   <section class="panel" data-tab="meter" data-label="Meter readings">
     <div class="card"><div class="info">
-      Log water-meter reads (daily, weekly or whenever the crew reads it). Usage is the difference between one read and the previous read for the same meter, so the more regular the reads, the better the picture. If the stadium has separate irrigation and building meters, give each a name in <b>Meter / POC</b>.
+      Log water-meter reads (daily, weekly or whenever the crew reads it). Usage is the difference between one read and the previous read for the same meter, so the more regular the reads, the better the picture. The stadium is on city water, so give the city meter (and any separate irrigation or building meter) its own name in <b>Meter / POC</b>.
       <div class="grid tight" style="padding:8px 0 0">
         <label class="f">Meter reads in<select id="mPreset">
           <option value="">(choose to fill in)</option><option value="1">Gallons (1)</option><option value="10">10 gallons (10)</option><option value="100">100 gallons (100)</option>
           <option value="1000">1,000 gallons (1000)</option><option value="7.48052">Cubic feet (7.48052)</option><option value="748.052">CCF = 100 cubic feet (748.052)</option></select></label>
         <label class="f">Gallons per meter unit<input type="number" step="any" id="mMult"></label>
       </div>
-      <div class="warn"><span class="nv">Need Verified:</span> which meter(s) serve irrigation at the stadium and what unit the dial reads in (look at the meter face or a recent bill). A meter that also serves other uses will overstate irrigation.</div>
+      <div class="warn"><span class="nv">Need Verified:</span> which city meter(s) serve irrigation at the stadium and what unit the dial or the city bill reads in (look at the meter face or a recent bill). A meter that also serves other uses will overstate irrigation. Use <a href="#gpm" data-goto="gpm">GPM calculator</a> to turn a timed meter test into a zone’s Actual GPM.</div>
     </div></div>
     <div class="card" id="meter"></div>
+  </section>
+
+  <section class="panel" data-tab="gpm" data-label="GPM calculator">
+    <div class="card"><div class="info">
+      Built from the <b>Wichita Wind Surge Irrigation GPM Calculator</b> workbook (<a href="assets/site-data/Wind%20Surge%20GPM%20Log.xlsm" download>download the original .xlsm</a>). For each zone, <b>daily use</b> = GPM × scheduled run time, and <b>monthly use</b> = daily use × watering days per month. The GPM used is the <b>Actual</b> GPM when one is entered, otherwise the <b>Design</b> GPM; an entered 0 is kept as 0.
+      <div class="added"><b>Run time</b> is the total minutes a zone runs on a watering day, as in the workbook. System minutes are the sum of zone run times, not clock time. Daily use is gallons per watering day, not GPM.</div>
+      <div class="warn">The workbook’s Design GPM values are marked “pending confirmation” and only Zones 1–3 have run times (Zones 4–5 are labeled Drip; Zones 6–15 are blank). The workbook labels Zone 2 “MP”, while the Atlas map shows four I-40 SS rotors in Zone 2; the site owner has confirmed the Zone 2 head type. <span class="nv">Need Verified</span>: measure Actual GPM zone by zone with the meter test below.</div>
+      <div class="grid tight" style="padding:8px 0 0">
+        <label class="f">Watering days per month<input type="number" step="any" min="0" id="gpmDays"></label>
+      </div>
+    </div></div>
+    <div class="card"><h2>System totals</h2><div class="kpis" id="gpmKpi"></div>
+      <div class="btns noprint" style="padding:0 14px 12px"><button type="button" class="b go" id="gpmSnap">Save snapshot to Audit history</button><span class="msg" id="gpmMsg" style="margin-left:8px"></span></div>
+    </div>
+    <div class="card noprint"><h2>Meter test → Actual GPM</h2><div class="info">Run only one zone, note the city-meter change and the elapsed minutes, then convert. <b>Measured GPM = volume × gallons per unit ÷ minutes</b> (1 ft³ = 7.4805 US gal; 1 CCF = 100 ft³). Other uses on the same meter will overstate the zone’s flow.</div>
+      <div class="grid tight">
+        <label class="f">Zone<select id="mtZone"></select></label>
+        <label class="f">Meter volume used<input type="number" step="any" min="0" id="mtVol"></label>
+        <label class="f">Volume unit<select id="mtUnit"><option value="ft3">Cubic feet (ft³)</option><option value="ccf">CCF (100 ft³)</option><option value="gal">US gallons</option></select></label>
+        <label class="f">Elapsed test time (min)<input type="number" step="any" min="0" id="mtMin"></label>
+      </div>
+      <div class="kpis" id="mtOut"></div>
+      <div class="btns" style="padding:0 14px 12px"><button type="button" class="b" id="mtApply" disabled>Apply as Actual GPM for the chosen zone</button><span class="msg" id="mtMsg" style="margin-left:8px"></span></div>
+    </div>
+    <div class="card" id="gpm"></div>
   </section>
 
   <section class="panel" data-tab="budget" data-label="Budget vs actual">
@@ -68,6 +93,33 @@
   </section>
 
   <section class="panel" data-tab="audit" data-label="Audit checklist"><div id="chk-audit"></div></section>
+
+  <section class="panel" data-tab="custom" data-label="Build custom audit">
+    <div class="card noprint"><div class="info">
+      Build your own audit in the same format as the standard <a href="#audit">Audit checklist</a>: sections of steps with a checkbox, a note, a progress bar, PDF and CSV. Write one step per line. Start a line with <b>VERIFY:</b> or <b>ADDED:</b> to get the same tags as the standard audit. Saved audits stay in this browser, and finished runs go to <a href="#history">Audit history</a>.
+    </div>
+      <div class="grid">
+        <label class="f">Saved audits<select id="caSel"></select></label>
+        <label class="f">Audit name<input type="text" id="caName" maxlength="120" placeholder="e.g. Pre-season infield audit"></label>
+        <label class="f">Short description<input type="text" id="caDesc" maxlength="300"></label>
+      </div>
+      <div id="caSecs"></div>
+      <div class="btns" style="padding:0 14px 6px">
+        <button type="button" class="b g" id="caAddSec">+ Add section</button>
+        <button type="button" class="b g" id="caStd">Start from the standard audit</button>
+        <button type="button" class="b go" id="caSave">Save audit</button>
+        <button type="button" class="b" id="caNew">New blank audit</button>
+        <button type="button" class="b d" id="caDel">Delete this audit</button>
+      </div>
+      <div class="msg" id="caMsg" style="padding:0 14px 12px"></div>
+    </div>
+    <div id="caRun"></div>
+  </section>
+
+  <section class="panel" data-tab="history" data-label="Audit history">
+    <div class="card"><div class="info">Every audit saved from the <a href="#audit">Audit checklist</a> or a custom audit, plus any <a href="#gpm">GPM calculator</a> snapshots. Add or edit rows by hand for audits done on paper. Meter reads, catch-can tests and flow checks are saved from their own tabs.</div></div>
+    <div class="card" id="history"></div>
+  </section>
 </main>
 <script src="assets/js/core.js"></script>
 <script src="assets/js/ui.js"></script>
@@ -76,7 +128,7 @@
   const W = WWS, C = W.C, num = C.num, fmt = W.fmt, fmtInt = W.fmtInt, esc = W.esc;
   const $ = (s) => document.querySelector(s);
   const today = C.todayIso();
-  W.shell('water', 'Water Audits & Usage', 'Meter reads · budget vs actual · catch-can DU · flow checks');
+  W.shell('water', 'Water Audits & Usage', 'City meter reads · GPM calculator · budget vs actual · catch-can DU · flow checks · custom audits');
   $('#draft').innerHTML = W.draftBanner();
 
   /* ---------- meter ---------- */
@@ -257,25 +309,137 @@
     flowTbl.refresh();
   });
 
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const customAudits = () => W.store.get('water.customAudits', []);
+  const hist = W.dataTable($('#history'), {
+    key: 'water.audits', title: 'Audit history', csvName: 'audit-history', pageSize: 100,
+    sort: { key: 'date', dir: 'desc' },
+    defaults: () => ({ date: today }),
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'checklist', label: 'Audit', type: 'text', suggest: () => W.unique(['Water-use audit'].concat(customAudits().map((a) => a.name))) },
+      { key: 'tech', label: 'Auditor', type: 'text' },
+      { key: 'pct', label: 'Complete (%)', type: 'number' },
+      { key: 'done', label: 'Steps done', type: 'number' },
+      { key: 'total', label: 'Steps total', type: 'number' },
+      { key: 'notes', label: 'Findings / notes', type: 'note' }
+    ]
+  });
+
+  /* ---------- GPM calculator (from the Wind Surge GPM workbook) ---------- */
+  const gpmDays = () => { const v = num(W.store.get('water.gpmDays', 4)); return v !== null && v >= 0 ? v : 4; };
+  $('#gpmDays').value = gpmDays();
+  let atlasHeads = {};
+  fetch('assets/site-data/heads.geojson').then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))).then((fc) => {
+    atlasHeads = {};
+    fc.features.forEach((f) => { const z = String((f.properties || {})['Zone Number'] || '').trim(); if (z) atlasHeads[z] = (atlasHeads[z] || 0) + 1; });
+    gpmTbl.render();
+  }).catch(() => { /* the Atlas head count column simply stays blank */ });
+  const gpmSeed = () => {
+    const base = [['Zone 1', 'Rotors', 13.47, 47], ['Zone 2', 'MP', 7.48, 62], ['Zone 3', 'Rotors', 15.71, 40], ['Zone 4', 'Drip', 0, 0], ['Zone 5', 'Drip', 0, 0]];
+    for (let i = 6; i <= 15; i++) base.push(['Zone ' + i, '', 0, 0]);
+    return base.map((b) => ({
+      zone: b[0], head: b[1], design: b[2], run: b[3],
+      notes: b[0] === 'Zone 2' ? 'Workbook says “MP”; the Atlas map shows I-40 SS rotors. Zone 2 head type confirmed correct by the site owner.' : ''
+    }));
+  };
+  const gpmTbl = W.dataTable($('#gpm'), {
+    key: 'water.gpm', title: 'Zone GPM and water use', csvName: 'gpm-calculator', pageSize: 200,
+    seed: gpmSeed,
+    context: () => ({ days: gpmDays() }),
+    onChange: () => renderGpmKpi(),
+    columns: [
+      { key: 'zone', label: 'Zone', type: 'text', suggest: W.zoneLabels },
+      { key: 'head', label: 'Head type (workbook)', type: 'text' },
+      { key: 'design', label: 'Design GPM', type: 'number' },
+      { key: 'actual', label: 'Actual GPM', type: 'number', title: 'Leave blank to use Design GPM. An entered 0 is used as 0.' },
+      { key: 'run', label: 'Run time (min per watering day)', type: 'number' },
+      { key: 'basis', label: 'GPM used', calc: (r) => C.gpmUse(r, 1).basis },
+      { key: 'daily', label: 'Daily use (gal)', dec: 2, calc: (r) => { const u = C.gpmUse(r, 1); return u.daily === null ? '' : u.daily; } },
+      { key: 'monthly', label: 'Monthly use (gal)', dec: 2, calc: (r, c) => { const u = C.gpmUse(r, c.days); return u.monthly === null ? '' : u.monthly; } },
+      { key: 'atlas', label: 'Heads in Atlas', dec: 0, title: 'Count of heads mapped for this zone in the Atlas GIS data', calc: (r) => { const n = atlasHeads[String(r.zone || '').trim()]; return n === undefined ? '' : n; } },
+      { key: 'notes', label: 'Notes', type: 'note' }
+    ],
+    summary: (rows) => {
+      const s = C.gpmSystem(rows, gpmDays());
+      return 'Entire system (' + rows.length + ' rows): <b>' + fmt(s.minutesPerDay, 0) + ' min</b> per watering day · <b>' + fmtInt(s.daily) + ' gal</b> per watering day · <b>' + (s.monthly === null ? '—' : fmtInt(s.monthly) + ' gal') + '</b> per month.';
+    }
+  });
+  function renderGpmKpi() {
+    const s = C.gpmSystem(gpmTbl.rows(), gpmDays());
+    const k = (v, l) => '<div class="kpi"><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>';
+    $('#gpmKpi').innerHTML = k(fmt(s.minutesPerDay, 0), 'Scheduled minutes / watering day (sum of zones)') + k(fmtInt(s.daily), 'Daily water use (gal)') + k(s.monthlyMinutes === null ? '—' : fmt(s.monthlyMinutes, 0), 'Scheduled minutes / month') + k(s.monthly === null ? '—' : fmtInt(s.monthly), 'Monthly water use (gal)');
+  }
+  $('#gpmDays').addEventListener('change', () => {
+    const v = num($('#gpmDays').value);
+    if (v === null || v < 0) { $('#gpmDays').value = gpmDays(); return; }
+    W.store.set('water.gpmDays', v);
+    gpmTbl.render();
+    renderGpmKpi();
+  });
+  $('#gpmSnap').addEventListener('click', () => {
+    const rows = gpmTbl.rows();
+    const s = C.gpmSystem(rows, gpmDays());
+    const actual = rows.filter((r) => C.gpmUse(r, 1).basis === 'Actual').length;
+    const list = W.store.get('water.audits', []);
+    list.unshift({ _id: newId(), date: today, checklist: 'GPM calculator snapshot', tech: '', pct: '', done: '', total: '',
+      notes: s.zones + ' zones with GPM and run time; ' + actual + ' using Actual GPM. ' + fmt(s.minutesPerDay, 0) + ' min and ' + fmtInt(s.daily) + ' gal per watering day; ' + (s.monthly === null ? '' : fmtInt(s.monthly) + ' gal per month at ' + gpmDays() + ' watering days.') });
+    W.store.set('water.audits', list);
+    hist.refresh();
+    $('#gpmMsg').textContent = 'Snapshot saved to Audit history.';
+  });
+  function fillMeterZones() {
+    const keep = $('#mtZone').value;
+    $('#mtZone').innerHTML = '<option value="">(choose a zone)</option>' + gpmTbl.rows().map((r) => '<option>' + esc(r.zone || '') + '</option>').join('');
+    $('#mtZone').value = keep;
+  }
+  function renderMeterTest() {
+    const g = C.meterFlowGpm($('#mtVol').value, $('#mtUnit').value, $('#mtMin').value);
+    const k = (v, l) => '<div class="kpi"><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>';
+    $('#mtOut').innerHTML = k(g === null ? '—' : fmt(g, 2), 'Measured flow (GPM)');
+    $('#mtApply').disabled = g === null;
+    return g;
+  }
+  ['mtVol', 'mtUnit', 'mtMin'].forEach((id) => $('#' + id).addEventListener('input', renderMeterTest));
+  $('#mtApply').addEventListener('click', () => {
+    const g = renderMeterTest();
+    const z = $('#mtZone').value;
+    const msg = $('#mtMsg');
+    const row = gpmTbl.rows().find((r) => r.zone === z);
+    msg.className = 'msg';
+    if (g === null) return;
+    if (!row) { msg.className = 'msg err'; msg.textContent = 'Choose a zone first.'; return; }
+    row.actual = Math.round(g * 100) / 100;
+    W.store.set('water.gpm', gpmTbl.rows());
+    gpmTbl.render();
+    renderGpmKpi();
+    msg.textContent = z + ': Actual GPM set to ' + fmt(g, 2) + '.';
+  });
+  renderMeterTest();
+  fillMeterZones();
+  $('#gpm').addEventListener('change', fillMeterZones);
+
   /* ---------- audit checklist ---------- */
   const job = [
     { k: 'date', label: 'Date', type: 'date' }, { k: 'tech', label: 'Auditor / crew' },
     { k: 'period', label: 'Period reviewed (e.g. 2026 season)' }, { k: 'meter', label: 'Meter(s) reviewed' }
   ];
-  W.checklist($('#chk-audit'), {
+  const SAVE_TO = { key: 'water.audits', label: 'Water Audits → Audit history' };
+  const STANDARD_AUDIT = {
     id: 'audit', title: 'Water-use audit', jobFields: job,
     desc: '<div class="added">A repeatable seasonal or annual review: gather the numbers, test the hardware, compare the programs with the weather, then write up what to fix. Use the other tabs on this page for the data.</div>',
     sections: [
       { id: 'au0', title: '0. Gather records', items: [
-        { t: 'ADDED: Collect the water bills and meter reads for the period (Meter readings tab) and the stadium’s water budget or target, if any.' },
+        { t: 'ADDED: Collect the city water bills and city-meter reads for the period (Meter readings tab) and the stadium’s water budget or target, if any.' },
         { t: 'ADDED: Pull the ET and rainfall for the period (ET Data → Historical summary), and fill gaps from the controller or weather-station report.' },
-        { t: 'VERIFY: Confirm which meters serve irrigation and what else is on them (restrooms, concessions, cooling, washdown).', n: 'The meter layout is not on file yet.' },
+        { t: 'VERIFY: Confirm which city meter(s) serve irrigation and what else is on them (restrooms, concessions, cooling, washdown).', n: 'The meter layout is not on file yet.' },
         { t: 'ADDED: Export the current zone data sheet and program sheet (Programming) so the audit has a dated snapshot.' }
       ] },
       { id: 'au1', title: '1. Leak and flow test', items: [
-        { t: 'VERIFY: With irrigation and other known users off, watch the meter’s low-flow indicator or take two reads a few minutes apart; any movement points to a leak. Log the reads.', n: 'Use the stadium’s own shut-down rules. Do not close valves that other systems depend on.' },
+        { t: 'VERIFY: With irrigation and other known users off, watch the meter’s low-flow indicator or take two reads a few minutes apart; any movement points to a leak. Log the reads.', n: 'Use the stadium’s own shut-down rules. Do not close valves that other systems depend on. Do not operate the municipal backflow or the city meter valve.' },
         { t: 'Run each zone in turn and record measured flow against expected on the Flow check tab; investigate anything outside the threshold.' },
-        { t: 'ADDED: If the controller has flow monitoring (for example Baseline), compare its recorded flow and any alarms for the period with these checks.' }
+        { t: 'ADDED: Measure Actual GPM for each zone with a timed city-meter test (GPM calculator tab), compare it with Design GPM, and save a snapshot.' },
+        { t: 'VERIFY: If the site has a flow sensor or flow monitoring on the Hunter ACC2, compare its recorded flow and any alarms for the period with these checks.', n: 'No flow sensor appears in the Atlas component data. Confirm whether one is installed.' }
       ] },
       { id: 'au2', title: '2. Coverage', items: [
         { t: 'Run catch-can tests on the most important zones (infield, outfield, high-traffic or problem areas) and log them on the Distribution uniformity tab.' },
@@ -288,12 +452,108 @@
       ] },
       { id: 'au4', title: '4. Budget and follow-up', items: [
         { t: 'Compare monthly actual use with budget and estimate (Budget vs actual); write down the reason for any month more than 10% over.' },
-        { t: 'ADDED: List repairs, program changes and equipment needs. Record them in Records → Maintenance log and Records → Program changes.' },
-        { t: 'ADDED: Complete sign-off and save the run to Records.' }
+        { t: 'ADDED: List repairs, program changes and equipment needs. Record them in Records → Repairs log and Programming → Change log.' },
+        { t: 'ADDED: Complete sign-off and save the run (it goes to Audit history).' }
       ] }
     ]
-  });
+  };
+  W.checklist($('#chk-audit'), Object.assign({}, STANDARD_AUDIT, { saveTo: SAVE_TO, onSaved: () => hist.refresh() }));
 
+  /* ---------- build a custom audit ---------- */
+  const blankDraft = () => ({ id: '', name: '', desc: '', sections: [{ title: '', steps: '' }] });
+  const asDraft = (a) => ({ id: a.id, name: a.name, desc: a.desc || '', sections: a.sections.map((s) => ({ title: s.title, steps: s.steps.join('\n') })) });
+  let draft = blankDraft();
+  const caMsg = (t, err) => { $('#caMsg').textContent = t || ''; $('#caMsg').className = 'msg' + (err ? ' err' : ''); };
+  function fillAuditSelect() {
+    $('#caSel').innerHTML = '<option value="">(new audit)</option>' + customAudits().map((a) => '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>').join('');
+    $('#caSel').value = draft.id;
+  }
+  function renderDraft() {
+    $('#caName').value = draft.name;
+    $('#caDesc').value = draft.desc;
+    $('#caSecs').innerHTML = draft.sections.map((s, i) => '<div class="card" style="margin:8px 14px"><div class="grid"><label class="f">Section ' + (i + 1) + ' title<input type="text" maxlength="120" data-ci="' + i + '" data-cf="title" value="' + esc(s.title) + '"></label></div>' +
+      '<label class="f" style="padding:0 14px">Steps (one per line)<textarea rows="5" data-ci="' + i + '" data-cf="steps">' + esc(s.steps) + '</textarea></label>' +
+      '<div class="btns" style="padding:6px 14px 10px"><button type="button" class="b s d" data-rm="' + i + '">Remove section</button></div></div>').join('');
+  }
+  function showRun(a) {
+    const host = $('#caRun');
+    host.innerHTML = '';
+    if (!a) return;
+    const child = document.createElement('div');
+    host.appendChild(child);
+    W.checklist(child, {
+      id: 'custom_' + a.id, title: a.name, jobFields: job, saveTo: SAVE_TO, onSaved: () => hist.refresh(),
+      desc: '<div class="added">' + esc(a.desc || 'Custom audit') + '</div>',
+      sections: a.sections.map((s, i) => ({ id: 'cs' + i, title: s.title, items: s.steps.map((t) => ({ t })) }))
+    });
+  }
+  function loadDraft(d, a) {
+    draft = d;
+    fillAuditSelect();
+    renderDraft();
+    showRun(a || null);
+  }
+  const runInProgress = (id) => {
+    const st = W.store.get('chk.custom_' + id, null);
+    return !!st && [st.checks, st.notes].some((o) => Object.keys(o || {}).some((k) => o[k]));
+  };
+  $('#caName').addEventListener('input', (e) => { draft.name = e.target.value; });
+  $('#caDesc').addEventListener('input', (e) => { draft.desc = e.target.value; });
+  $('#caSecs').addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.dataset.ci !== undefined) draft.sections[+t.dataset.ci][t.dataset.cf] = t.value;
+  });
+  $('#caSecs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rm]');
+    if (!b) return;
+    draft.sections.splice(+b.dataset.rm, 1);
+    if (!draft.sections.length) draft.sections.push({ title: '', steps: '' });
+    renderDraft();
+  });
+  $('#caAddSec').addEventListener('click', () => { draft.sections.push({ title: '', steps: '' }); renderDraft(); });
+  $('#caStd').addEventListener('click', () => {
+    loadDraft({ id: '', name: '', desc: '', sections: STANDARD_AUDIT.sections.map((s) => ({ title: s.title, steps: s.items.map((i) => i.t).join('\n') })) });
+    caMsg('The standard audit’s steps are copied into a new draft. Edit them, give the audit a name and save it.');
+  });
+  $('#caNew').addEventListener('click', () => { loadDraft(blankDraft()); caMsg(''); });
+  $('#caSel').addEventListener('change', (e) => {
+    const a = customAudits().find((x) => x.id === e.target.value);
+    loadDraft(a ? asDraft(a) : blankDraft(), a);
+    caMsg('');
+  });
+  $('#caSave').addEventListener('click', () => {
+    const sections = draft.sections.map((s, i) => ({ title: s.title.trim() || 'Section ' + (i + 1), steps: s.steps.split(/\r?\n/).map((x) => x.trim()).filter(Boolean) })).filter((s) => s.steps.length);
+    const name = draft.name.trim();
+    if (!name) { caMsg('Give the audit a name.', true); return; }
+    if (!sections.length) { caMsg('Add at least one step.', true); return; }
+    const list = customAudits();
+    let a = draft.id ? list.find((x) => x.id === draft.id) : null;
+    if (a) {
+      const changed = JSON.stringify(a.sections) !== JSON.stringify(sections);
+      if (changed && runInProgress(a.id) && !confirm('This audit has a run in progress. Changing its steps clears that run’s checks and notes. Save the changes anyway?')) return;
+      if (changed) W.store.remove('chk.custom_' + a.id);
+      Object.assign(a, { name, desc: draft.desc.trim(), sections });
+    } else {
+      a = { id: 'c' + newId(), name, desc: draft.desc.trim(), sections };
+      list.push(a);
+    }
+    W.store.set('water.customAudits', list);
+    loadDraft(asDraft(a), a);
+    hist.refresh();
+    caMsg('Saved “' + name + '”. Run it below.');
+  });
+  $('#caDel').addEventListener('click', () => {
+    const a = customAudits().find((x) => x.id === draft.id);
+    if (!a) { caMsg('Pick a saved audit to delete.', true); return; }
+    if (!confirm('Delete the custom audit “' + a.name + '” and any run in progress? Finished runs in Audit history are kept.')) return;
+    W.store.set('water.customAudits', customAudits().filter((x) => x.id !== a.id));
+    W.store.remove('chk.custom_' + a.id);
+    loadDraft(blankDraft());
+    caMsg('Deleted.');
+  });
+  loadDraft(blankDraft());
+
+  renderGpmKpi();
   renderBudget();
   W.initTabs();
 })();

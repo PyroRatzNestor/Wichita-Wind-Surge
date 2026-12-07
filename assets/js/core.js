@@ -387,6 +387,94 @@
     return rows;
   }
 
+  /* ---------- local NOAA observations (NCEI GHCN-Daily) and temperature-based ET0 ---------- */
+  const NCEI_BASE = 'https://www.ncei.noaa.gov/access/services/data/v1';
+  function julianDay(iso) {
+    const y = +iso.slice(0, 4);
+    return Math.round((Date.UTC(y, +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(y, 0, 1)) / 86400000) + 1;
+  }
+  // FAO-56 equation 21: extraterrestrial radiation Ra in MJ m-2 day-1 for a latitude and day of the year (1-365).
+  function extraterrestrialRadiation(latDeg, doy) {
+    const phi = (latDeg * Math.PI) / 180;
+    const dr = 1 + 0.033 * Math.cos(((2 * Math.PI) / 365) * doy);
+    const delta = 0.409 * Math.sin(((2 * Math.PI) / 365) * doy - 1.39);
+    const ws = Math.acos(Math.min(1, Math.max(-1, -Math.tan(phi) * Math.tan(delta))));
+    return ((24 * 60) / Math.PI) * 0.082 * dr * (ws * Math.sin(phi) * Math.sin(delta) + Math.cos(phi) * Math.cos(delta) * Math.sin(ws));
+  }
+  // Hargreaves-Samani (FAO-56 equation 52): ET0 estimated from daily high/low only. Returns inches/day, or null if the inputs cannot be used.
+  function hargreavesEt0In(tmaxF, tminF, latDeg, iso) {
+    const hi = num(tmaxF);
+    const lo = num(tminF);
+    const lat = num(latDeg);
+    const d = normalizeDate(iso);
+    if (hi === null || lo === null || lat === null || !d || hi < lo) return null;
+    const tmax = ((hi - 32) * 5) / 9;
+    const tmin = ((lo - 32) * 5) / 9;
+    const raMm = extraterrestrialRadiation(lat, julianDay(d)) * 0.408; // MJ m-2 day-1 to mm/day of evaporation
+    const et = 0.0023 * raMm * ((tmax + tmin) / 2 + 17.8) * Math.sqrt(tmax - tmin);
+    return Math.max(0, et) / MM_PER_IN;
+  }
+  function nceiUrl(o) {
+    const station = String(o.station || '').trim().replace(/^GHCND:/i, '');
+    if (!/^[A-Za-z0-9]{6,20}$/.test(station)) throw new Error('Enter a valid NOAA station ID (for example USW00003928).');
+    const s = normalizeDate(o.start);
+    const e = normalizeDate(o.end);
+    if (!s || !e) throw new Error('Enter a valid start and end date.');
+    return NCEI_BASE + '?dataset=daily-summaries&stations=' + station + '&startDate=' + s + '&endDate=' + e +
+      '&dataTypes=' + encodeURIComponent('PRCP,TMAX,TMIN') + '&format=json&units=standard';
+  }
+  // GHCN-Daily with units=standard: PRCP in inches, TMAX/TMIN in degrees F. Missing values are simply absent.
+  function parseNceiDaily(json, source, latDeg) {
+    if (!Array.isArray(json)) throw new Error('Unexpected response from NOAA.');
+    const rows = [];
+    json.forEach((r) => {
+      const date = normalizeDate(r && r.DATE);
+      const hi = num(r && r.TMAX);
+      const lo = num(r && r.TMIN);
+      const rain = num(r && r.PRCP);
+      if (!date || (hi === null && lo === null && rain === null)) return;
+      const et = hargreavesEt0In(hi, lo, latDeg, date);
+      rows.push({ date, et0: et === null ? '' : round(et, 3), rain: rain === null ? '' : round(rain, 2), tmax: hi === null ? '' : hi, tmin: lo === null ? '' : lo, source: et === null ? source : source + ' + Hargreaves ET0' });
+    });
+    return rows;
+  }
+
+  /* ---------- GPM calculator (same arithmetic as the Wind Surge GPM Log workbook) ---------- */
+  const GAL_PER_FT3_WORKBOOK = 7.4805194805;
+  // Daily use = (Actual GPM, or Design GPM when Actual is blank) x scheduled minutes. A typed 0 is used as 0.
+  function gpmUse(row, daysPerMonth) {
+    const design = num(row && row.design);
+    const actual = num(row && row.actual);
+    const run = num(row && row.run);
+    const days = num(daysPerMonth);
+    const gpm = actual !== null ? actual : design;
+    const basis = actual !== null ? 'Actual' : design !== null ? 'Design' : '';
+    if (gpm === null || run === null) return { gpm, basis, daily: null, monthly: null };
+    return { gpm, basis, daily: gpm * run, monthly: days === null ? null : gpm * run * days };
+  }
+  function gpmSystem(rows, daysPerMonth) {
+    const days = num(daysPerMonth);
+    let minutes = 0;
+    let daily = 0;
+    let used = 0;
+    (rows || []).forEach((r) => {
+      const u = gpmUse(r, days);
+      if (u.daily === null) return;
+      minutes += num(r.run) || 0;
+      daily += u.daily;
+      used++;
+    });
+    return { zones: used, minutesPerDay: minutes, daily, monthlyMinutes: days === null ? null : minutes * days, monthly: days === null ? null : daily * days };
+  }
+  // Meter volume to flow: volume x gallons-per-unit / elapsed minutes.
+  function meterFlowGpm(volume, unit, minutes) {
+    const v = num(volume);
+    const m = num(minutes);
+    const per = { gal: 1, ft3: GAL_PER_FT3_WORKBOOK, ccf: GAL_PER_FT3_WORKBOOK * 100 }[unit];
+    if (v === null || m === null || !(m > 0) || !per) return null;
+    return (v * per) / m;
+  }
+
   /* ---------- moisture readings ---------- */
   function stats(values) {
     const v = (values || []).map(num).filter((x) => x !== null);
@@ -459,7 +547,52 @@
       gal += inchesToGallons(net / (num(z.eff) / 100), z.sqft);
       zonesUsed++;
     });
-    return { gal, et0, rain, etDays: days.length, zonesUsed };
+    return { gal, et0, rain, etDays: days.filter((r) => num(r.et0) !== null).length, zonesUsed };
+  }
+
+  // Equipment-register rows built from the Atlas GeoJSON. Valve size comes from the site owner (1.5 in.); the Atlas size field is quoted in the note when it differs.
+  function atlasEquipment(heads, components) {
+    const props = (fc) => ((fc && fc.features) || []).map((f) => Object.assign({}, f.properties, { _c: f.geometry && f.geometry.coordinates }));
+    const where = (c) => (c && c.length >= 2 ? 'Atlas ' + Number(c[1]).toFixed(6) + ', ' + Number(c[0]).toFixed(6) : '');
+    const zoneNo = (s) => { const m = /(\d+)/.exec(s || ''); return m ? Number(m[1]) : 0; };
+    const rows = [];
+    const comps = props(components);
+    comps.filter((p) => p['System Data'] === 'Controller').forEach((p) => rows.push({
+      item: 'Hunter ACC2 controller', type: 'Controller', qty: 1, make: 'Hunter ACC2', location: where(p._c), condition: 'Unknown',
+      notes: 'Position from the Atlas map. Cabinet, power and communication details: Need Verified.'
+    }));
+    comps.filter((p) => /ICV/i.test(p.Component || '')).sort((a, b) => zoneNo(a['System Data']) - zoneNo(b['System Data'])).forEach((p) => {
+      const atlas = String(p.Size || '').trim();
+      rows.push({
+        item: 'ICV – ' + p['System Data'], type: 'Zone valve', zone: p['System Data'], qty: 1, size: '1.5"', make: 'Hunter ICV', location: where(p._c), condition: 'Unknown',
+        notes: atlas && atlas !== '1.5"' ? 'Atlas size field says ' + atlas + '; the site owner states 1.5" ICV valves. Need Verified.' : 'Size matches the Atlas size field.'
+      });
+    });
+    const grouped = (test, build) => {
+      const list = comps.filter((p) => test(p.Component || ''));
+      if (list.length) rows.push(build(list));
+    };
+    grouped((n) => /HQ-5RC/i.test(n), (l) => ({ item: 'Hunter HQ-5RC quick couplers', type: 'Quick coupler', qty: l.length, size: String(l[0].Size || ''), make: 'Hunter HQ-5RC', location: 'Field – see Atlas map', condition: 'Unknown', notes: l.length + ' points mapped in Atlas.' }));
+    grouped((n) => /gate valve/i.test(n), (l) => ({ item: 'Manual gate valves', type: 'Gate valve', qty: l.length, location: 'Field – see Atlas map', condition: 'Unknown', notes: l.length + ' points mapped in Atlas. Which lines each one isolates: Need Verified.' }));
+    const byZone = {};
+    props(heads).forEach((p) => {
+      const z = p['Zone Number'] || 'Unassigned';
+      const t = String(p['Head Type'] || '').replace(/^\s+/, '').replace(/^(Turf Rotor Head|Infield Skin Rotor Head)\s+(High Speed\s+)?(Adjustable Arc\s+)?/i, '').trim();
+      (byZone[z] = byZone[z] || {})[t] = (byZone[z][t] || 0) + 1;
+    });
+    Object.keys(byZone).sort((a, b) => zoneNo(a) - zoneNo(b)).forEach((z) => {
+      const types = byZone[z];
+      const qty = Object.keys(types).reduce((s, k) => s + types[k], 0);
+      const model = Object.keys(types).map((k) => k.replace(/\s+-\s+.*$/, '')).filter((v, i, a) => a.indexOf(v) === i).join('; ');
+      rows.push({
+        item: 'Heads – ' + z, type: 'Sprinkler heads', zone: z, qty, make: model, location: 'Field – see Atlas map', condition: 'Unknown',
+        notes: Object.keys(types).map((k) => types[k] + ' × ' + k).join('; ')
+      });
+    });
+    rows.push({ item: 'Hunter ICD-100 decoders', type: 'Decoder', make: 'Hunter ICD-100', condition: 'Unknown', notes: 'Stated by the site owner. No decoder points are in the Atlas data, so the quantity, addresses and box locations are Need Verified.' });
+    rows.push({ item: 'Municipal backflow assembly', type: 'Backflow preventer', condition: 'Unknown', notes: 'City water system with a municipal backflow. Owner, tester, make, model, location and test due date: Need Verified. Do not adjust or drain it unless the responsible party is confirmed.' });
+    rows.push({ item: 'City water meter', type: 'Water meter', condition: 'Unknown', notes: 'City water supply. Meter number, location and units (gal, ft³ or CCF): Need Verified. Record readings on Water Audits.' });
+    return rows;
   }
 
   return {
@@ -469,6 +602,7 @@
     cropEt, gallonsToInches, inchesToGallons, precipRate, availableWater, runtimeMinutes, maxCycleMinutes, cycleSoak,
     distributionUniformity, parseReadings, canDepthIn, waterBalance,
     monthlyTotals, isForecastRow, climatologyForDate, climatologyByMonth, projectEt,
-    openMeteoUrl, parseOpenMeteoDaily, stats, targetStatus, meterUsage, allocateUsageByMonth, monthlyDemandGal
+    openMeteoUrl, parseOpenMeteoDaily, extraterrestrialRadiation, julianDay, hargreavesEt0In, nceiUrl, parseNceiDaily,
+    gpmUse, gpmSystem, meterFlowGpm, atlasEquipment, stats, targetStatus, meterUsage, allocateUsageByMonth, monthlyDemandGal
   };
 });
