@@ -20,12 +20,12 @@
   <section class="panel" data-tab="equipment" data-label="Equipment register">
     <div class="card"><h2>System at a glance</h2><div class="info">
       <div class="kpis" id="glance"></div>
-      <p class="muted" style="margin:8px 0 0">Source: the site owner for the controller, valve, decoder and water-supply details; the Atlas GIS data for counts and positions. See <a href="records.html#docs">Records → Site documents</a> for the Hunter ACC2, ICV and ICD manuals and <a href="records.html#site">Site map &amp; assets</a> for the map.</p>
+      <p class="muted" style="margin:8px 0 0">Source: the site owner for the controller, valve, decoder, backflow and water-supply details; the Atlas GIS data for counts and positions (<a href="https://app.atlas.co/shared/8cIQfo2RogMNL4qHHgAy?interfaceId=m3FCO4JgDw342p9fdt750" target="_blank" rel="noopener noreferrer">open the live Atlas map</a>). See <a href="records.html#docs">Records → Site documents</a> for the Hunter ACC2, ICV and ICD manuals and <a href="records.html#site">Site map &amp; assets</a> for the ballpark profile and map.</p>
     </div></div>
     <div class="card"><div class="info">
-      Everything on the irrigation system, with an optional service date and next-due date; the table flags anything overdue. The register starts with the controller, valves, couplers and heads from the Atlas map. Use <b>Load Atlas equipment</b> to add anything missing; it never overwrites a row you already have.
-      <div class="btns noprint" style="margin-top:8px"><button type="button" class="b go" id="loadAtlas">Load Atlas equipment</button><span class="msg" id="atlasMsg" style="margin-left:8px"></span></div>
-      <div class="na"><b>Still Need Verified:</b> ICD-100 decoder quantity and addresses, who owns and tests the municipal backflow, the city meter number, and whether there is a master valve, flow sensor, rain sensor or weather station. <b>Fixed facts:</b> every ICV is 2" and the whole system was installed 01/01/2020 (the Installed column is locked to that date).</div>
+      Everything on the irrigation system, with an optional service date and next-due date; the table flags anything overdue. The controller, valves, decoders, couplers, gate valves and heads come from the verified Atlas data and are kept up to date automatically when the portal is updated. Counts, sizes, models and positions follow that data; the serial numbers, service dates, condition and notes you enter are kept. Add anything else with <b>+ Add row</b>.
+      <span class="msg" id="atlasMsg" role="status"></span>
+      <div class="na"><b>Still Need Verified:</b> ICD-100 decoder addresses and box locations, the backflow preventer’s make, model and location, the city meter number, and whether there is a master valve or an on-site weather station. <b>Fixed facts:</b> every ICV is 2"; there is one ICD-100 decoder per zone; there is no rain, flow or soil-moisture sensor; the backflow preventer is owned by the ball club and tested by its responsible party under the City of Wichita Cross Connection Permit; and the whole system was installed 01/01/2020 (the Installed column is locked to that date).</div>
     </div></div>
     <div class="card" id="equipment"></div>
   </section>
@@ -50,12 +50,13 @@
       <tr><td><b>Zone does not come on</b></td><td>Controller status: rain-off, paused program, alarm, or a program with no start time or zero run time.</td><td>Manual-start the station. If it still does not run, check the ACC2 two-wire status for that station’s decoder, then the valve solenoid and its water supply.</td></tr>
       <tr><td><b>Zone will not shut off</b></td><td>Is the station still commanded on, or stuck in a manual run?</td><td>Look for debris or a damaged diaphragm in the ICV valve, and for a master valve (if one is installed) that is not closing.</td></tr>
       <tr><td><b>One zone, or several zones, dead</b></td><td>Does the fault follow a single station (decoder or solenoid) or everything past one point on the two-wire path?</td><td>Read the ACC2 two-wire diagnostics and note the text. Check the splices and surge protection in the nearest valve box, then the decoder. Do not swap parts without the manual.</td></tr>
-      <tr><td><b>Low pressure or weak, short throw</b></td><td>Other zones or hand-watering running at the same time; supply status; closed isolation or gate valve.</td><td>Compare measured flow with the design flow (Water Audits → GPM calculator); look for a break or a stuck-open valve elsewhere. A pressure change at the municipal backflow or meter is a call to the city, not a repair.</td></tr>
+      <tr><td><b>Low pressure or weak, short throw</b></td><td>Other zones or hand-watering running at the same time; supply status; closed isolation or gate valve.</td><td>Compare measured flow with the design flow (Water Audits → GPM calculator); look for a break or a stuck-open valve elsewhere. A pressure problem at the backflow preventer goes to the club’s responsible party (certified tester); a problem at the city meter is a call to the City of Wichita.</td></tr>
       <tr><td><b>Geyser or sunken head</b></td><td>Mark the head and make a note of its location (Atlas map).</td><td>Shut off the zone, then repair. Log it in Records → Repairs log.</td></tr>
       <tr><td><b>Dry spot or footprinting</b></td><td>Take a moisture reading and a probe or cup-cutter check, and compare with a healthy spot.</td><td>Check head coverage, nozzles, and alignment; run a catch-can test (Water Audits → Distribution uniformity).</td></tr>
       <tr><td><b>Wet spot or soft area</b></td><td>Run history, rain, and recent hand-watering.</td><td>Look for a leaking valve, a broken lateral or a head that does not close.</td></tr>
-      <tr><td><b>Water use is higher than the budget</b></td><td>Compare the city meter with run times and weather (Water Audits → Budget vs actual and GPM calculator).</td><td>Run a flow check (Water Audits → Flow check) and look for leaks or a station that runs too long.</td></tr>
-      <tr><td><b>Controller offline or no weather data</b></td><td>Power, network or cellular connection, and the controller’s date and time.</td><td>Contact the controller vendor. Until it is back, record the ET from the local NOAA data (ET Data) and check the field by hand.</td></tr>
+      <tr><td><b>Water use is higher than the budget</b></td><td>Compare the city meter with run times and weather (Water Audits → Budget vs actual and GPM calculator).</td><td>Run a flow check (Water Audits → Flow check) and look for leaks or a station that runs too long. With no flow sensor, the city meter is the only leak check, so read it with everything off.</td></tr>
+      <tr><td><b>Watered right after rain</b></td><td>There is no rain sensor, so the ACC2 does not pause itself for rain.</td><td>Set rain-off or adjust the programs by hand after significant rain (check the rain total on ET Data), and log it in ET Data → Weather &amp; events.</td></tr>
+      <tr><td><b>Controller offline</b></td><td>Power, network or cellular connection, and the controller’s date and time.</td><td>Contact the controller vendor. Until it is back, record ET from the National Weather Service data (ET Data) and check the field by hand.</td></tr>
     </table></div></div>
   </section>
 </main>
@@ -65,7 +66,7 @@
 <script>
 (function () {
   const W = WWS, C = W.C;
-  W.shell('irrigation', 'Irrigation – Maintenance & Reference', 'Hunter ACC2 · ICV valves · ICD-100 decoders · city water · checklists and completed runs');
+  W.shell('irrigation', 'Irrigation – Maintenance & Reference');
   const $ = (s) => document.querySelector(s);
 
   // Registers saved before the valve size was set to 2" are fixed once.
@@ -82,7 +83,7 @@
     onChange: () => glance(),
     columns: [
       { key: 'item', label: 'Item / ID', type: 'text' },
-      { key: 'type', label: 'Type', type: 'select', options: ['Controller', 'Decoder', 'Zone valve', 'Sprinkler heads', 'Quick coupler', 'Gate valve', 'Backflow preventer', 'Water meter', 'Weather station', 'Rain sensor', 'Flow sensor', 'Master valve', 'Pump station', 'Moisture sensor', 'Valve box', 'Other'] },
+      { key: 'type', label: 'Type', type: 'select', options: ['Controller', 'Decoder', 'Zone valve', 'Sprinkler heads', 'Quick coupler', 'Gate valve', 'Backflow preventer', 'Water meter', 'Master valve', 'Weather station', 'Valve box', 'Other'] },
       { key: 'zone', label: 'Zone', type: 'text' },
       { key: 'qty', label: 'Qty', type: 'number', step: 1 },
       { key: 'size', label: 'Size', type: 'text' },
@@ -109,26 +110,30 @@
     const sum = (t) => rows.filter((r) => r.type === t).reduce((s, r) => s + (C.num(r.qty) === null ? 1 : C.num(r.qty)), 0);
     const kpi = (v, l) => '<div class="kpi"><b>' + W.esc(v) + '</b><span>' + W.esc(l) + '</span></div>';
     $('#glance').innerHTML = kpi('Hunter ACC2', 'Controller') + kpi('Hunter ICV · 2"', 'Zone valves (' + sum('Zone valve') + ' in register)') +
-      kpi('Hunter ICD-100', 'Decoders (quantity Need Verified)') + kpi('City water', 'Supply, with a municipal backflow') + kpi(String(sum('Sprinkler heads')), 'Heads in register (Atlas)');
+      kpi('Hunter ICD-100', 'Decoders (' + sum('Decoder') + ', one per zone)') + kpi('City water', 'Supply; club-owned backflow preventer') + kpi('None', 'Rain, flow or soil-moisture sensors') + kpi(String(sum('Sprinkler heads')), 'Heads in register (Atlas)');
   }
   glance();
 
-  async function loadAtlas(auto) {
+  // Atlas data is pushed from the repository ("backside"). Each browser syncs its register once per data version.
+  async function syncAtlas() {
     const msg = $('#atlasMsg');
-    msg.className = 'msg';
-    msg.textContent = 'Loading…';
     try {
       const res = await Promise.all(['heads', 'components'].map((k) => fetch('assets/site-data/' + k + '.geojson').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })));
-      const out = eq.upsert(C.atlasEquipment(res[0], res[1]), 'item', () => true);
-      msg.textContent = 'Atlas equipment: ' + out.added + ' added, ' + out.kept + ' already in the register (left unchanged).';
+      const fresh = C.atlasEquipment(res[0], res[1]);
+      const rows = W.store.get('irr.equipment', []);
+      C.syncEquipment(rows, fresh, W.store.get('irr.atlasNotes', {}));
+      rows.forEach((r) => { if (!r._id) r._id = W.uid(); });
+      W.store.set('irr.equipment', rows);
+      W.store.set('irr.atlasNotes', fresh.reduce((a, f) => { a[f.item] = f.notes; return a; }, {}));
+      W.store.set('irr.atlasV', C.ATLAS_DATA_VERSION);
+      eq.refresh();
       glance();
     } catch (e) {
       msg.className = 'msg err';
-      msg.textContent = (auto ? 'Could not load the Atlas equipment automatically: ' : 'Could not load Atlas equipment: ') + e.message + '. If you opened the file directly, serve the portal over HTTP, or add rows by hand.';
+      msg.textContent = 'Could not load the Atlas equipment data (' + e.message + '). Open the portal from its web address rather than as a file, or add rows by hand.';
     }
   }
-  $('#loadAtlas').addEventListener('click', () => loadAtlas(false));
-  if (W.store.get('irr.equipment', null) === null) loadAtlas(true);
+  if (W.store.get('irr.equipment', null) === null || W.store.get('irr.atlasV', 0) < C.ATLAS_DATA_VERSION) syncAtlas();
 
   const runs = W.dataTable($('#runs'), {
     key: 'irr.runs', title: 'Completed checklist runs', csvName: 'irrigation-runs', pageSize: 100,

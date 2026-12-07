@@ -35,8 +35,12 @@
   </section>
 
   <section class="panel" data-tab="site" data-label="Site map &amp; assets">
+    <div class="card"><h2>Ballpark profile <span>record · read-only</span></h2>
+      <div class="tablewrap"><table class="st" id="profileRec"></table></div>
+      <div class="info">This is a fixed record of the site. Changes are made by the portal administrator, not on this page.</div>
+    </div>
     <div class="card"><h2>Atlas locations <span>read-only</span></h2><div class="body">
-      <p>These asset locations were confirmed on site in Atlas GIS. The diagram shows relative positions, not a surveyed basemap; use the original Atlas data for precise work. Other asset details and operating values are not automatically verified.</p>
+      <p>These asset locations were confirmed on site in Atlas GIS. The diagram shows relative positions, not a surveyed basemap; use the <a href="https://app.atlas.co/shared/8cIQfo2RogMNL4qHHgAy?interfaceId=m3FCO4JgDw342p9fdt750" target="_blank" rel="noopener noreferrer">live Atlas map</a> for precise work. Updates to the Atlas data are loaded into the portal by the administrator. Other asset details and operating values are not automatically verified.</p>
       <div class="grid tight noprint">
         <label class="f">Show assets
           <select id="assetType"><option value="all">All assets</option><option value="heads">Sprinkler heads</option><option value="components">Components</option></select>
@@ -68,8 +72,9 @@
       </ul>
     </div></div>
     <div class="card"><div class="info">
-      Certificates, inspections, service contracts and manuals with the date each is next due, for example the municipal backflow test and controller service. Due dates show on the Home page.
-      <div class="warn"><span class="nv">Need Verified:</span> which tests and certifications the City of Wichita, the stadium and the equipment makers require, who performs them, and how often. Nothing is pre-filled.</div>
+      Certificates, inspections, service contracts and manuals with the date each is next due, for example the backflow test certificate and controller service. The Due status column flags anything overdue or due within 30 days.
+      <div class="added"><b>Backflow preventer:</b> owned by the ball club. Testing is the responsibility of the club’s designated responsible party and is certified with the City of Wichita under the Cross Connection Permit. Keep each test certificate here with its next due date.</div>
+      <div class="warn"><span class="nv">Need Verified:</span> which other tests and certifications the stadium and the equipment makers require, who performs them, and how often. Nothing is pre-filled.</div>
     </div></div>
     <div class="card" id="docs"></div>
   </section>
@@ -82,7 +87,20 @@
   const W = WWS, C = W.C, num = C.num;
   const $ = (s) => document.querySelector(s);
   const today = C.todayIso();
-  W.shell('records', 'Records & Site Data', 'Physical repairs · Atlas site map · site documents');
+  W.shell('records', 'Records & Site Data');
+
+  const prof = W.profile.get();
+  const inst = C.INSTALL_DATE.split('-');
+  const atlasLink = '<a href="https://app.atlas.co/shared/8cIQfo2RogMNL4qHHgAy?interfaceId=m3FCO4JgDw342p9fdt750" target="_blank" rel="noopener noreferrer">Live Atlas map</a> (site-verified locations)';
+  $('#profileRec').innerHTML = [
+    ['Team', W.esc(prof.team)], ['Facility', W.esc(prof.facility)], ['Address', W.esc(prof.address)],
+    ['Location', W.esc(prof.lat.toFixed(4) + '° N, ' + Math.abs(prof.lon).toFixed(4) + '° W (used for the NWS forecast)')],
+    ['Irrigation installed', W.esc(inst[1] + '/' + inst[2] + '/' + inst[0] + ' (whole system; reference date)')],
+    ['Controller', 'Hunter ACC2 (two-wire)'], ['Zone valves', 'Hunter ICV, 2"'], ['Decoders', 'Hunter ICD-100, one per zone'],
+    ['Water supply', 'City of Wichita water'],
+    ['Backflow preventer', 'Owned by the ball club. Testing is the responsibility of the club’s designated responsible party and is certified with the City of Wichita under the Cross Connection Permit.'],
+    ['Sensors', 'None (no rain, flow or soil-moisture sensor)'], ['Site map', atlasLink]
+  ].map((r) => '<tr><th scope="row">' + r[0] + '</th><td>' + r[1] + '</td></tr>').join('');
 
   const dueCalc = (r) => {
     const d = C.normalizeDate(r.due);
@@ -121,7 +139,7 @@
     key: 'rec.docs', title: 'Certificates, service & due dates', csvName: 'documents-and-due-dates', pageSize: 100,
     sort: { key: 'due', dir: 'asc' },
     columns: [
-      { key: 'title', label: 'Document / inspection', type: 'text', suggest: () => ['Backflow test certificate (municipal)', 'Controller service', 'Decoder / two-wire test', 'Warranty', 'Equipment manual', 'Service contract'] },
+      { key: 'title', label: 'Document / inspection', type: 'text', suggest: () => ['Backflow test certificate (City of Wichita Cross Connection Permit)', 'Controller service', 'Decoder / two-wire test', 'Warranty', 'Equipment manual', 'Service contract'] },
       { key: 'issued', label: 'Date done / issued', type: 'date' },
       { key: 'due', label: 'Next due', type: 'date' },
       { key: 'status', label: 'Due status', calc: dueCalc },

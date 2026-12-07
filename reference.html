@@ -54,7 +54,7 @@
       <tr><td><b>Wilting point</b></td><td>Soil moisture so low that the plant cannot take up more water.</td></tr>
       <tr><td><b>MAD</b></td><td>Management allowed depletion: the share of available water the turf may use before irrigation. 50% is a common starting value.</td></tr>
       <tr><td><b>Soil depletion</b></td><td>The amount of water removed from the root zone since it was last full. ET increases it; rain and irrigation reduce it.</td></tr>
-      <tr><td><b>VWC</b></td><td>Volumetric water content: the share of the soil volume that is water, in %. What most soil-moisture meters and in-ground sensors report.</td></tr>
+      <tr><td><b>VWC</b></td><td>Volumetric water content: the share of the soil volume that is water, in %. What handheld soil-moisture meters (and in-ground sensors, which this site does not have) report.</td></tr>
       <tr><td><b>DU</b></td><td>Distribution uniformity: how evenly a zone applies water. Low DU means wet and dry spots in the same zone.</td></tr>
       <tr><td><b>Precipitation rate</b></td><td>Depth of water a zone applies per hour, in inches per hour.</td></tr>
       <tr><td><b>Efficiency</b></td><td>Share of the applied water that reaches the root zone, allowing for wind, evaporation and uneven coverage.</td></tr>
@@ -63,7 +63,7 @@
       <tr><td><b>Water window</b></td><td>The times irrigation is allowed to run, set around play, practice, events and maintenance.</td></tr>
       <tr><td><b>POC</b></td><td>Point of connection: where the irrigation system connects to the water supply; usually where the meter is.</td></tr>
       <tr><td><b>Master valve</b></td><td>A valve at the supply that opens only while a zone is running, so a break downstream does not run continuously.</td></tr>
-      <tr><td><b>Flow sensor</b></td><td>Measures the flow in the mainline so a controller can compare it with the expected flow and alarm on leaks or breaks.</td></tr>
+      <tr><td><b>Flow sensor</b></td><td>Measures the flow in the mainline so a controller can compare it with the expected flow and alarm on leaks or breaks. <b>Not installed at this site</b>; use the city meter and the Water Audits flow checks instead.</td></tr>
       <tr><td><b>Seasonal adjust / water budget</b></td><td>A percentage that scales all run times up or down, or a target volume per month. Exact behaviour depends on the controller (<span class="nv">Need Verified</span>).</td></tr>
     </table></div></div>
   </section>
@@ -105,7 +105,8 @@
       <ul>
         <li><a href="https://www.weather.gov/ict/" target="_blank" rel="noopener noreferrer">National Weather Service, Wichita</a> (forecasts, radar, rainfall).</li>
         <li><a href="https://mesonet.k-state.edu/agriculture/et/" target="_blank" rel="noopener noreferrer">Kansas Mesonet: Evapotranspiration</a> (Kansas State University; station-based ET data you can compare with the ET Data page).</li>
-        <li><a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo documentation</a> and <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">terms</a> (the free API is for non-commercial use).</li>
+        <li><a href="https://www.weather.gov/ict/climate" target="_blank" rel="noopener noreferrer">NWS Wichita climate</a> (NOWData, monthly and daily climate reports for Eisenhower Airport; the first data source on the ET Data page).</li>
+        <li><a href="https://www.rcc-acis.org/docs_webservices.html" target="_blank" rel="noopener noreferrer">ACIS web services</a> and <a href="https://www.weather.gov/documentation/services-web-api" target="_blank" rel="noopener noreferrer">api.weather.gov</a> (the free public services the ET Data page reads observed days and the forecast from).</li>
       </ul>
       <b>Controllers</b>
       <ul>
@@ -126,7 +127,7 @@
 <script>
 (function () {
   const W = WWS;
-  W.shell('reference', 'Reference', 'Formulas · glossary · SFMA bulletins · contacts · links');
+  W.shell('reference', 'Reference');
 
   const HUB = 'https://www.sportsfieldmanagement.org/knowledge_center/stmas-technical-education-bulletins/';
   const CREW = 'Grounds crew', MGT = 'Management';
@@ -174,7 +175,7 @@
     key: 'ref.contacts', title: 'Contacts', csvName: 'contacts', pageSize: 100,
     sort: { key: 'role', dir: 'asc' },
     columns: [
-      { key: 'role', label: 'Role / use', type: 'text', suggest: () => ['Head groundskeeper', 'Irrigation vendor', 'Hunter controller support (ACC2)', 'Hunter distributor', 'Water utility (City of Wichita)', 'Backflow tester', 'Stadium operations', 'Emergency'] },
+      { key: 'role', label: 'Role / use', type: 'text', suggest: () => ['Head groundskeeper', 'Irrigation vendor', 'Hunter controller support (ACC2)', 'Hunter distributor', 'Water utility (City of Wichita)', 'Backflow tester (club’s responsible party)', 'City of Wichita cross connection program', 'Stadium operations', 'Emergency'] },
       { key: 'name', label: 'Name', type: 'text' },
       { key: 'company', label: 'Company', type: 'text' },
       { key: 'phone', label: 'Phone', type: 'text' },

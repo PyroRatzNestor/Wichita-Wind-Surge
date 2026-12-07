@@ -100,32 +100,53 @@ test('meter usage is per point of connection, flags lower reads and allocates ac
   close(m['2026-07'], 100); // 1st
 });
 
-test('Open-Meteo parsing converts mm to inches and tags forecast days', () => {
-  const rows = C.parseOpenMeteoDaily({
-    daily_units: { et0_fao_evapotranspiration: 'mm' },
-    daily: { time: ['2026-07-01', '2026-07-02', '2026-07-03'], et0_fao_evapotranspiration: [5.08, 7.62, null], precipitation_sum: [0, 0.1, 0], temperature_2m_max: [90.4, 95, 1], temperature_2m_min: [70, 71, 2] }
-  }, 'Open-Meteo', '2026-07-01');
-  assert.equal(rows.length, 2);
-  assert.equal(rows[0].et0, 0.2);
-  assert.equal(rows[1].et0, 0.3);
-  assert.equal(rows[0].source, 'Open-Meteo');
-  assert.equal(rows[1].source, 'Open-Meteo forecast');
-  assert.throws(() => C.parseOpenMeteoDaily({}, 'x'));
+test('NWS observed daily data (ACIS) handles missing, trace and accumulated values', () => {
+  assert.equal(C.acisUrl({ sid: 'USW00003928', start: '2026-06-01', end: '2026-06-30' }),
+    'https://data.rcc-acis.org/StnData?sid=USW00003928&sdate=2026-06-01&edate=2026-06-30&elems=maxt,mint,pcpn&meta=name&output=json');
+  assert.throws(() => C.acisUrl({ sid: 'bad id', start: '2026-06-01', end: '2026-06-30' }));
+  assert.throws(() => C.acisUrl({ sid: 'USW00003928', start: 'x', end: '2026-06-30' }));
+  const rows = C.parseAcisDaily({ meta: { name: 'WICHITA' }, data: [
+    ['2026-07-01', '95', '72', '0.25'], ['2026-07-02', 'M', '70', 'T'], ['2026-07-03', '90', '71', 'S'], ['2026-07-04', '91', '73', '1.20A'], ['2026-07-05', 'M', 'M', 'M']
+  ] }, 'NWS KICT', 37.6814);
+  assert.equal(rows.length, 4);
+  assert.equal(rows[0].et0, C.round(C.hargreavesEt0In(95, 72, 37.6814, '2026-07-01'), 3));
+  assert.equal(rows[0].source, 'NWS KICT + Hargreaves ET0');
+  assert.deepEqual([rows[1].tmax, rows[1].et0, rows[1].rain, rows[1].source], ['', '', 0, 'NWS KICT']);
+  assert.equal(rows[2].rain, '');
+  assert.equal(rows[3].rain, 1.2);
+  assert.throws(() => C.parseAcisDaily({ error: 'Unknown sid' }, 'x', 37), /Unknown sid/);
+  assert.throws(() => C.parseAcisDaily({}, 'x', 37));
 });
 
-test('Open-Meteo URL validates coordinates and dates', () => {
-  const u = C.openMeteoUrl({ mode: 'archive', lat: 37.6814, lon: -97.3458, start: '2025-01-01', end: '2025-01-31' });
-  assert.match(u, /^https:\/\/archive-api\.open-meteo\.com\/v1\/archive\?latitude=37\.6814&longitude=-97\.3458&/);
-  assert.match(u, /start_date=2025-01-01&end_date=2025-01-31/);
-  assert.throws(() => C.openMeteoUrl({ mode: 'archive', lat: 200, lon: 0, start: '2025-01-01', end: '2025-01-02' }));
-  assert.match(C.openMeteoUrl({ mode: 'forecast', lat: 1, lon: 1, pastDays: 400, forecastDays: 99 }), /past_days=92&forecast_days=16/);
+test('NWS gridpoint forecast becomes daily forecast rows in Wichita local time', () => {
+  assert.equal(C.nwsPointsUrl(37.68141, -97.34583), 'https://api.weather.gov/points/37.6814,-97.3458');
+  assert.throws(() => C.nwsPointsUrl(95, 0));
+  assert.equal(C.nwsGridUrl({ properties: { forecastGridData: 'https://api.weather.gov/gridpoints/ICT/62,32' } }), 'https://api.weather.gov/gridpoints/ICT/62,32');
+  assert.throws(() => C.nwsGridUrl({ properties: { forecastGridData: 'https://example.com/gridpoints/ICT/62,32' } }));
+  assert.deepEqual(['PT6H', 'P1DT12H', 'P7D', 'PT90M', 'bad', 'P'].map(C.isoDurationHours), [6, 36, 168, 1.5, null, null]);
+  assert.equal(C.localDateIso(Date.parse('2026-07-02T04:30:00Z'), 'America/Chicago'), '2026-07-01');
+  const grid = { properties: {
+    maxTemperature: { uom: 'wmoUnit:degC', values: [
+      { validTime: '2026-06-30T12:00:00+00:00/PT13H', value: 30 }, { validTime: '2026-07-01T12:00:00+00:00/PT13H', value: 35 }, { validTime: '2026-07-02T12:00:00+00:00/PT13H', value: 32.2 }] },
+    minTemperature: { uom: 'wmoUnit:degC', values: [
+      { validTime: '2026-06-30T00:00:00+00:00/PT14H', value: 20 }, { validTime: '2026-07-01T00:00:00+00:00/PT14H', value: 22.2 },
+      { validTime: '2026-07-02T00:00:00+00:00/PT14H', value: 21.1 }, { validTime: '2026-07-03T00:00:00+00:00/PT14H', value: 20 }] },
+    quantitativePrecipitation: { uom: 'wmoUnit:mm', values: [
+      { validTime: '2026-07-01T12:00:00+00:00/PT6H', value: 2.54 }, { validTime: '2026-07-02T03:00:00+00:00/PT6H', value: 5.08 }] }
+  } };
+  const rows = C.parseNwsGrid(grid, { lat: 37.6814, tz: 'America/Chicago', today: '2026-07-01', source: 'NWS forecast' });
+  assert.deepEqual(rows.map((r) => [r.date, r.tmax, r.tmin, r.rain]), [['2026-07-01', 95, 72, 0.17], ['2026-07-02', 90, 70, 0.13]]);
+  assert.equal(rows[0].et0, C.round(C.hargreavesEt0In(95, 72, 37.6814, '2026-07-01'), 3));
+  assert.equal(rows[0].source, 'NWS forecast + Hargreaves ET0');
+  assert.ok(rows.every(C.isForecastRow));
+  assert.throws(() => C.parseNwsGrid({ properties: {} }, { lat: 37 }));
 });
 
 test('projection prefers observed/forecast rows and falls back to climatology', () => {
   const rows = [
-    { date: '2024-07-10', et0: 0.3, source: 'Open-Meteo' },
-    { date: '2025-07-12', et0: 0.2, source: 'Open-Meteo' },
-    { date: '2026-07-11', et0: 0.28, source: 'Open-Meteo forecast', rain: 0.1 }
+    { date: '2024-07-10', et0: 0.3, source: 'NWS KICT + Hargreaves ET0' },
+    { date: '2025-07-12', et0: 0.2, source: 'NOAA KICT + Hargreaves ET0' },
+    { date: '2026-07-11', et0: 0.28, source: 'NWS forecast + Hargreaves ET0', rain: 0.1 }
   ];
   const p = C.projectEt(rows, '2026-07-11', 2);
   assert.equal(p[0].source, 'Forecast');
@@ -220,8 +241,40 @@ test('Atlas equipment rows come from the real GeoJSON files', () => {
   assert.equal(heads[0].qty, 23);
   assert.equal(heads.find((r) => r.zone === 'Zone 12').make, 'Hunter I-40-SS-HS');
   assert.equal(of('Decoder')[0].make, 'Hunter ICD-100');
+  assert.equal(of('Decoder')[0].qty, 15);
   assert.equal(of('Backflow preventer').length, 1);
+  assert.equal(of('Backflow preventer')[0].item, C.BACKFLOW_ITEM);
+  assert.match(of('Backflow preventer')[0].notes, /Owned by the ball club.*City of Wichita under the Cross Connection Permit/);
+  assert.ok(!rows.some((r) => /sensor/i.test(r.type + r.item)));
   assert.equal(new Set(rows.map((r) => r.item)).size, rows.length);
+});
+
+test('syncEquipment applies backside updates and keeps the crew’s own entries', () => {
+  const fs = require('node:fs');
+  const read = (n) => JSON.parse(fs.readFileSync(__dirname + '/../assets/site-data/' + n + '.geojson', 'utf8'));
+  const fresh = C.atlasEquipment(read('heads'), read('components'));
+  const saved = [
+    { item: 'Hunter ICD-100 decoders', type: 'Decoder', make: 'Hunter ICD-100', serial: 'S1', due: '2027-01-01', notes: 'Stated by the site owner. No decoder points are in the Atlas data, so the quantity, addresses and box locations are Need Verified.' },
+    { item: 'Municipal backflow assembly', type: 'Backflow preventer', serviced: '2026-04-01', make: 'Febco 2"', notes: 'City water system with a municipal backflow. Owner, tester, make, model, location and test due date: Need Verified. Do not adjust or drain it unless the responsible party is confirmed.' },
+    { item: 'Heads – Zone 1', type: 'Sprinkler heads', zone: 'Zone 1', qty: 22, condition: 'Good', notes: 'Crew note' },
+    { item: 'Hose reel (crew added)', type: 'Other', qty: 2 }
+  ];
+  const r = C.syncEquipment(saved, fresh, {});
+  assert.deepEqual(r, { added: fresh.length - 3, updated: 3 });
+  assert.equal(saved.length, fresh.length + 1);
+  const by = (item) => saved.find((x) => x.item === item);
+  assert.deepEqual([by('Hunter ICD-100 decoders').qty, by('Hunter ICD-100 decoders').serial, by('Hunter ICD-100 decoders').due], [15, 'S1', '2027-01-01']);
+  assert.match(by('Hunter ICD-100 decoders').notes, /One decoder per zone \(15 zones\)/);
+  const bf = by(C.BACKFLOW_ITEM);
+  assert.deepEqual([bf.serviced, bf.make], ['2026-04-01', 'Febco 2"']);
+  assert.match(bf.notes, /Cross Connection Permit/);
+  assert.ok(!by('Municipal backflow assembly'));
+  assert.deepEqual([by('Heads – Zone 1').qty, by('Heads – Zone 1').condition, by('Heads – Zone 1').notes], [23, 'Good', 'Crew note']);
+  assert.equal(by('Hose reel (crew added)').qty, 2);
+  assert.deepEqual(C.syncEquipment(saved, fresh, {}), { added: 0, updated: 0 });
+  const meter = [{ item: 'City water meter', type: 'Water meter', notes: 'previous auto note' }];
+  C.syncEquipment(meter, fresh.filter((x) => x.item === 'City water meter'), { 'City water meter': 'previous auto note' });
+  assert.match(meter[0].notes, /Meter number, location and units/);
 });
 
 test('migrateIcvSize moves saved 1.5" ICV rows to 2" once and leaves other rows alone', () => {

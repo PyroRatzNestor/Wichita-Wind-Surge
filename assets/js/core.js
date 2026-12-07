@@ -486,47 +486,111 @@
     return out;
   }
 
-  /* ---------- Open-Meteo ---------- */
-  const OM_DAILY = 'et0_fao_evapotranspiration,precipitation_sum,temperature_2m_max,temperature_2m_min';
-  function openMeteoUrl(o) {
-    const lat = num(o.lat);
-    const lon = num(o.lon);
-    if (lat === null || lon === null || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error('Enter a valid latitude and longitude.');
-    const q = [
-      'latitude=' + lat,
-      'longitude=' + lon,
-      'daily=' + OM_DAILY,
-      'timezone=' + encodeURIComponent(o.timezone || 'America/Chicago'),
-      'precipitation_unit=inch',
-      'temperature_unit=fahrenheit'
-    ];
-    if (o.mode === 'archive') {
-      if (!normalizeDate(o.start) || !normalizeDate(o.end)) throw new Error('Enter a valid start and end date.');
-      q.push('start_date=' + normalizeDate(o.start), 'end_date=' + normalizeDate(o.end));
-      return 'https://archive-api.open-meteo.com/v1/archive?' + q.join('&');
-    }
-    q.push('past_days=' + Math.min(92, Math.max(0, o.pastDays || 0)), 'forecast_days=' + Math.min(16, Math.max(1, o.forecastDays || 16)));
-    return 'https://api.open-meteo.com/v1/forecast?' + q.join('&');
+  /* ---------- National Weather Service: observed daily data and the gridpoint forecast ---------- */
+  // Observed daily data comes from ACIS (NOAA Regional Climate Centers), the service behind the NWS NOWData pages.
+  const ACIS_BASE = 'https://data.rcc-acis.org/StnData';
+  const NWS_API = 'https://api.weather.gov';
+  function acisUrl(o) {
+    const sid = String(o.sid || '').trim();
+    if (!/^[A-Za-z0-9]{3,20}$/.test(sid)) throw new Error('Enter a valid station ID.');
+    const s = normalizeDate(o.start);
+    const e = normalizeDate(o.end);
+    if (!s || !e) throw new Error('Enter a valid start and end date.');
+    return ACIS_BASE + '?sid=' + sid + '&sdate=' + s + '&edate=' + e + '&elems=maxt,mint,pcpn&meta=name&output=json';
   }
-  // Open-Meteo reports ET0 in mm; precipitation and temperature follow the unit parameters in the URL.
-  function parseOpenMeteoDaily(json, source, todayStr) {
-    const d = json && json.daily;
-    if (!d || !Array.isArray(d.time)) throw new Error('Unexpected response from Open-Meteo.');
-    const units = (json && json.daily_units) || {};
-    const etScale = /in/i.test(units.et0_fao_evapotranspiration || 'mm') ? 1 : 1 / MM_PER_IN;
+  // ACIS values are strings: "M" = missing, "T" = trace (counted as 0), "S" = part of a later accumulated total, and an "A" suffix marks an accumulated total.
+  function acisValue(v, trace) {
+    const s = String(v === null || v === undefined ? '' : v).trim();
+    if (trace && /^T$/i.test(s)) return 0;
+    const m = /^(-?\d+(?:\.\d+)?)A?$/i.exec(s);
+    return m ? Number(m[1]) : null;
+  }
+  function parseAcisDaily(json, source, latDeg) {
+    if (json && json.error) throw new Error('NWS climate service: ' + json.error);
+    if (!json || !Array.isArray(json.data)) throw new Error('Unexpected response from the NWS climate service.');
     const rows = [];
-    d.time.forEach((t, i) => {
-      const et = num((d.et0_fao_evapotranspiration || [])[i]);
-      if (et === null) return;
-      const date = normalizeDate(t);
-      rows.push({
-        date,
-        et0: round(et * etScale, 3),
-        rain: round((d.precipitation_sum || [])[i], 2),
-        tmax: round((d.temperature_2m_max || [])[i], 0),
-        tmin: round((d.temperature_2m_min || [])[i], 0),
-        source: todayStr && date > todayStr ? source + ' forecast' : source
-      });
+    json.data.forEach((d) => {
+      if (!Array.isArray(d)) return;
+      const date = normalizeDate(d[0]);
+      const hi = acisValue(d[1]);
+      const lo = acisValue(d[2]);
+      const rain = acisValue(d[3], true);
+      if (!date || (hi === null && lo === null && rain === null)) return;
+      const et = hargreavesEt0In(hi, lo, latDeg, date);
+      rows.push({ date, et0: et === null ? '' : round(et, 3), rain: rain === null ? '' : round(rain, 2), tmax: hi === null ? '' : hi, tmin: lo === null ? '' : lo, source: et === null ? source : source + ' + Hargreaves ET0' });
+    });
+    return rows;
+  }
+  function nwsPointsUrl(lat, lon) {
+    const a = num(lat);
+    const b = num(lon);
+    if (a === null || b === null || Math.abs(a) > 90 || Math.abs(b) > 180) throw new Error('The site latitude and longitude are not valid.');
+    return NWS_API + '/points/' + round(a, 4) + ',' + round(b, 4);
+  }
+  // Only follow a forecast-grid link that points back to api.weather.gov.
+  function nwsGridUrl(points) {
+    const u = points && points.properties && points.properties.forecastGridData;
+    if (typeof u !== 'string' || u.indexOf(NWS_API + '/gridpoints/') !== 0) throw new Error('The NWS did not return a forecast grid for this location.');
+    return u;
+  }
+  // ISO 8601 duration (PT6H, P1D, P1DT12H) in hours.
+  function isoDurationHours(s) {
+    const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(String(s || '').trim());
+    if (!m || (!m[1] && !m[2] && !m[3])) return null;
+    return Number(m[1] || 0) * 24 + Number(m[2] || 0) + Number(m[3] || 0) / 60;
+  }
+  // NWS validTime, e.g. "2026-07-01T11:00:00+00:00/PT6H", as a start time (ms) and a length in hours.
+  function nwsInterval(validTime) {
+    const p = String(validTime || '').split('/');
+    const start = Date.parse(p[0]);
+    if (Number.isNaN(start) || p.length !== 2) return null;
+    const hours = /^P/i.test(p[1]) ? isoDurationHours(p[1]) : (Date.parse(p[1]) - start) / 3600000;
+    return hours > 0 ? { start, hours } : null;
+  }
+  const dateFormats = {};
+  function localDateIso(ms, tz) {
+    const zone = tz || 'America/Chicago';
+    const f = dateFormats[zone] || (dateFormats[zone] = new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }));
+    const parts = {};
+    f.formatToParts(new Date(ms)).forEach((x) => { parts[x.type] = x.value; });
+    return parts.year + '-' + parts.month + '-' + parts.day;
+  }
+  // Daily forecast rows from /gridpoints raw data: high and low go to the local date at the middle of their period; rain (QPF) is spread evenly over each period's hours.
+  function parseNwsGrid(json, o) {
+    const p = json && json.properties;
+    if (!p || !p.maxTemperature || !p.minTemperature) throw new Error('Unexpected response from the NWS forecast.');
+    const tz = o.tz || 'America/Chicago';
+    const toF = (v, uom) => (/degF$/i.test(uom || '') ? v : (v * 9) / 5 + 32);
+    const toIn = (v, uom) => (/(^|:)in$/i.test(uom || '') ? v : v / MM_PER_IN);
+    const days = {};
+    const day = (d) => (days[d] = days[d] || { hi: null, lo: null, qpf: 0, qpfHours: 0 });
+    const temps = (layer, key) => ((layer && layer.values) || []).forEach((v) => {
+      const iv = nwsInterval(v && v.validTime);
+      const x = num(v && v.value);
+      if (iv && x !== null) day(localDateIso(iv.start + iv.hours * 1800000, tz))[key] = toF(x, layer.uom);
+    });
+    temps(p.maxTemperature, 'hi');
+    temps(p.minTemperature, 'lo');
+    const q = p.quantitativePrecipitation;
+    ((q && q.values) || []).forEach((v) => {
+      const iv = nwsInterval(v && v.validTime);
+      const x = num(v && v.value);
+      if (!iv || x === null) return;
+      const n = Math.max(1, Math.round(iv.hours));
+      for (let h = 0; h < n; h++) {
+        const d = day(localDateIso(iv.start + h * 3600000 + 1800000, tz));
+        d.qpf += toIn(x, q.uom) / n;
+        d.qpfHours++;
+      }
+    });
+    const rows = [];
+    Object.keys(days).sort().forEach((d) => {
+      const x = days[d];
+      if ((o.today && d < o.today) || x.hi === null || x.lo === null) return;
+      const hi = Math.round(x.hi);
+      const lo = Math.round(x.lo);
+      const et = hargreavesEt0In(hi, lo, o.lat, d);
+      rows.push({ date: d, et0: et === null ? '' : round(et, 3), rain: x.qpfHours ? round(x.qpf, 2) : '', tmax: hi, tmin: lo, source: et === null ? o.source : o.source + ' + Hargreaves ET0' });
     });
     return rows;
   }
@@ -740,10 +804,45 @@
         notes: Object.keys(types).map((k) => types[k] + ' × ' + k).join('; ')
       });
     });
-    rows.push({ item: 'Hunter ICD-100 decoders', type: 'Decoder', make: 'Hunter ICD-100', condition: 'Unknown', notes: 'Stated by the site owner. No decoder points are in the Atlas data, so the quantity, addresses and box locations are Need Verified.' });
-    rows.push({ item: 'Municipal backflow assembly', type: 'Backflow preventer', condition: 'Unknown', notes: 'City water system with a municipal backflow. Owner, tester, make, model, location and test due date: Need Verified. Do not adjust or drain it unless the responsible party is confirmed.' });
+    const zones = rows.filter((r) => r.type === 'Zone valve').map((r) => r.zone).filter((z, i, a) => z && a.indexOf(z) === i).length || Object.keys(byZone).filter((z) => z !== 'Unassigned').length;
+    rows.push({ item: 'Hunter ICD-100 decoders', type: 'Decoder', qty: zones || '', make: 'Hunter ICD-100', condition: 'Unknown', notes: 'One decoder per zone (' + zones + ' zones), per the site owner. Decoder addresses and box locations: Need Verified.' });
+    rows.push({ item: BACKFLOW_ITEM, type: 'Backflow preventer', condition: 'Unknown', notes: 'Owned by the ball club, on the City of Wichita water supply. Testing is the responsibility of the club’s designated responsible party and is certified with the City of Wichita under the Cross Connection Permit. Keep each test certificate and the next due date in Records → Site documents. Make, model, size and location: Need Verified.' });
     rows.push({ item: 'City water meter', type: 'Water meter', condition: 'Unknown', notes: 'City water supply. Meter number, location and units (gal, ft³ or CCF): Need Verified. Record readings on Water Audits.' });
     return rows;
+  }
+
+  // Backside updates: when the Atlas data in the repository changes, bump this so every browser re-syncs its register once.
+  const ATLAS_DATA_VERSION = 2;
+  const BACKFLOW_ITEM = 'Backflow preventer (club-owned)';
+  const RENAMED_ITEMS = { 'Municipal backflow assembly': BACKFLOW_ITEM };
+  const OLD_AUTO_NOTES = [
+    'Stated by the site owner. No decoder points are in the Atlas data, so the quantity, addresses and box locations are Need Verified.',
+    'City water system with a municipal backflow. Owner, tester, make, model, location and test due date: Need Verified. Do not adjust or drain it unless the responsible party is confirmed.'
+  ];
+  const SYNCED_FIELDS = ['type', 'zone', 'qty', 'size', 'make', 'location'];
+  // Brings a saved register in line with the repository data. Atlas-managed fields are updated; serial, service dates, condition and any notes the crew wrote are kept.
+  // lastNotes maps item -> the note written by the previous sync, so an untouched auto note can be replaced. Changes rows in place.
+  function syncEquipment(rows, fresh, lastNotes) {
+    const out = { added: 0, updated: 0 };
+    const prev = lastNotes || {};
+    rows.forEach((r) => {
+      const to = RENAMED_ITEMS[r.item];
+      if (to && !rows.some((x) => x.item === to)) r.item = to;
+    });
+    fresh.forEach((f) => {
+      const r = rows.find((x) => x.item === f.item);
+      if (!r) { rows.push(Object.assign({}, f)); out.added++; return; }
+      let changed = false;
+      SYNCED_FIELDS.forEach((k) => {
+        if (f[k] === undefined || f[k] === '' || String(r[k] === undefined || r[k] === null ? '' : r[k]) === String(f[k])) return;
+        r[k] = f[k];
+        changed = true;
+      });
+      const note = String(r.notes || '').trim();
+      if (f.notes && note !== f.notes && (!note || note === prev[f.item] || OLD_AUTO_NOTES.indexOf(note) >= 0)) { r.notes = f.notes; changed = true; }
+      if (changed) out.updated++;
+    });
+    return out;
   }
 
   // One-time fix for registers saved before the valve size was set to 2": returns the number of rows changed.
@@ -762,14 +861,15 @@
   }
 
   return {
-    GAL_PER_IN_FT2, INSTALL_DATE, ICV_SIZE, migrateIcvSize,
+    GAL_PER_IN_FT2, INSTALL_DATE, ICV_SIZE, migrateIcvSize, ATLAS_DATA_VERSION, BACKFLOW_ITEM, syncEquipment,
     num, round, todayIso, normalizeDate, addDays, daysBetween, daysInMonth,
     csvCell, toCsv, parseCsv, csvToObjects, normalizeTime, splitDateTime, parseMoistureFile, moistureKey, dedupeMoisture, distanceM, locationCheck,
     DEFAULT_SPECIES, kcTableFrom, blendComponents, blendPctTotal, blendKc, findBlend, zoneDerived,
     cropEt, gallonsToInches, inchesToGallons, precipRate, availableWater, runtimeMinutes, maxCycleMinutes, cycleSoak,
     distributionUniformity, parseReadings, canDepthIn, waterBalance,
     monthlyTotals, isForecastRow, climatologyForDate, climatologyByMonth, projectEt,
-    openMeteoUrl, parseOpenMeteoDaily, extraterrestrialRadiation, julianDay, hargreavesEt0In, nceiUrl, parseNceiDaily,
+    acisUrl, parseAcisDaily, nwsPointsUrl, nwsGridUrl, isoDurationHours, localDateIso, parseNwsGrid,
+    extraterrestrialRadiation, julianDay, hargreavesEt0In, nceiUrl, parseNceiDaily,
     gpmUse, gpmSystem, meterFlowGpm, atlasEquipment, stats, targetStatus, meterUsage, allocateUsageByMonth, monthlyDemandGal
   };
 });

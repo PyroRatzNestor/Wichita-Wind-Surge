@@ -63,6 +63,7 @@
     </div>
     <div class="grid tight">
       <label class="f">Year<select id="bYear"></select></label>
+      <label class="f">Effective rain (% of rain that counts)<input type="number" step="any" min="0" max="100" id="bRainEff"></label>
     </div>
     <div class="btns noprint" style="padding:0 14px 10px"><button type="button" class="b" id="bCsv">Export budget CSV</button></div>
     <div id="bWarn"></div>
@@ -82,7 +83,7 @@
 
   <section class="panel" data-tab="flow" data-label="Flow check">
     <div class="card"><div class="info">
-      Compare the <b>measured</b> flow of a zone (from the controller’s flow sensor, a timed meter test or a flow meter) with its <b>expected</b> flow (leave blank to use the GPM on the Programming zone sheet). A reading well above expected points to a leak or break; well below points to a clog, closed valve or low pressure. Some controllers monitor flow automatically; this sheet is for manual checks and records.
+      Compare the <b>measured</b> flow of a zone (from a timed city-meter test or a portable flow meter) with its <b>expected</b> flow (leave blank to use the GPM on the Programming zone sheet). A reading well above expected points to a leak or break; well below points to a clog, closed valve or low pressure. This system has <b>no flow sensor</b>, so these manual checks and the city meter are the only flow records.
       <div class="grid tight" style="padding:8px 0 0">
         <label class="f">Flag when more than this % off expected<input type="number" step="any" id="flowThr"></label>
       </div>
@@ -127,7 +128,7 @@
   const W = WWS, C = W.C, num = C.num, fmt = W.fmt, fmtInt = W.fmtInt, esc = W.esc;
   const $ = (s) => document.querySelector(s);
   const today = C.todayIso();
-  W.shell('water', 'Water Audits & Usage', 'City meter reads · GPM calculator · budget vs actual · catch-can DU · flow checks · custom audits');
+  W.shell('water', 'Water Audits & Usage');
 
   /* ---------- meter ---------- */
   const mult = () => { const v = num(W.profile.get().meterGalPerUnit); return v > 0 ? v : 1; };
@@ -229,6 +230,13 @@
     t.outerHTML = totalsRow(d);
   });
   yearSel.addEventListener('change', renderBudget);
+  $('#bRainEff').value = W.profile.get().rainEffPct;
+  $('#bRainEff').addEventListener('change', () => {
+    const v = num($('#bRainEff').value);
+    if (v === null || v < 0 || v > 100) { $('#bRainEff').value = W.profile.get().rainEffPct; return; }
+    W.profile.set({ rainEffPct: v });
+    renderBudget();
+  });
   $('#bCsv').addEventListener('click', () => {
     const d = budgetData();
     W.downloadCsv('water-budget-' + yearSel.value, ['Month', 'Budget (gal)', 'Estimated demand (gal)', 'Actual from meter (gal)', 'Actual - budget (gal)', 'Actual % of budget', 'Actual % of estimate', 'ET days', 'Rain (in)'],
@@ -285,7 +293,7 @@
       { key: 'zone', label: 'Zone / station', type: 'text', suggest: W.zoneLabels },
       { key: 'exp', label: 'Expected flow (GPM)', type: 'number', title: 'Leave blank to use the zone sheet flow' },
       { key: 'meas', label: 'Measured flow (GPM)', type: 'number' },
-      { key: 'method', label: 'Method', type: 'text', suggest: () => ['Controller flow sensor', 'Timed meter test', 'Portable flow meter'] },
+      { key: 'method', label: 'Method', type: 'text', suggest: () => ['Timed meter test', 'Portable flow meter'] },
       { key: 'tech', label: 'Checked by', type: 'text' },
       { key: 'zsheet', label: 'Zone-sheet GPM', dec: 1, calc: (r, c) => { const z = c.zones.find((x) => String(x.zone || '').trim() === String(r.zone || '').trim() && r.zone); return z ? num(z.gpm) : ''; } },
       { key: 'dev', label: 'Deviation', calc: (r, c) => {
@@ -429,15 +437,15 @@
     sections: [
       { id: 'au0', title: '0. Gather records', items: [
         { t: 'ADDED: Collect the city water bills and city-meter reads for the period (Meter readings tab) and the stadium’s water budget or target, if any.' },
-        { t: 'ADDED: Pull the ET and rainfall for the period (ET Data → Historical summary), and fill gaps from the controller or weather-station report.' },
+        { t: 'ADDED: Pull the ET and rainfall for the period (ET Data → Historical summary); the site has no rain sensor, so use the National Weather Service data.' },
         { t: 'VERIFY: Confirm which city meter(s) serve irrigation and what else is on them (restrooms, concessions, cooling, washdown).', n: 'The meter layout is not on file yet.' },
         { t: 'ADDED: Export the current zone data sheet and program sheet (Programming) so the audit has a dated snapshot.' }
       ] },
       { id: 'au1', title: '1. Leak and flow test', items: [
-        { t: 'VERIFY: With irrigation and other known users off, watch the meter’s low-flow indicator or take two reads a few minutes apart; any movement points to a leak. Log the reads.', n: 'Use the stadium’s own shut-down rules. Do not close valves that other systems depend on. Do not operate the municipal backflow or the city meter valve.' },
+        { t: 'VERIFY: With irrigation and other known users off, watch the meter’s low-flow indicator or take two reads a few minutes apart; any movement points to a leak. Log the reads.', n: 'Use the stadium’s own shut-down rules. Do not close valves that other systems depend on. Do not operate the backflow preventer’s test cocks or shut-offs (that is for the club’s certified tester) or the city meter valve.' },
         { t: 'Run each zone in turn and record measured flow against expected on the Flow check tab; investigate anything outside the threshold.' },
         { t: 'ADDED: Measure Actual GPM for each zone with a timed city-meter test (GPM calculator tab), compare it with Design GPM, and save a snapshot.' },
-        { t: 'VERIFY: If the site has a flow sensor or flow monitoring on the Hunter ACC2, compare its recorded flow and any alarms for the period with these checks.', n: 'No flow sensor appears in the Atlas component data. Confirm whether one is installed.' }
+        { t: 'There is no flow sensor on the Hunter ACC2, so the city meter is the only leak check: compare the meter totals for the period with the run times and these flow checks.', n: 'Confirmed by the site owner: no rain, flow or soil-moisture sensor is installed.' }
       ] },
       { id: 'au2', title: '2. Coverage', items: [
         { t: 'Run catch-can tests on the most important zones (infield, outfield, high-traffic or problem areas) and log them on the Distribution uniformity tab.' },

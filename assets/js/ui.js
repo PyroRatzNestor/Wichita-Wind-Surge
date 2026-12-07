@@ -54,14 +54,17 @@
     store.remove('rec.runs');
   })();
 
-  /* ---------- site profile and shared lists ---------- */
+  /* ---------- site profile (a fixed record) and shared lists ---------- */
   const PROFILE_DEFAULT = {
-    team: 'Wichita Wind Surge', facility: 'Equity Bank Park', address: '275 S. McLean Blvd., Wichita, KS',
+    team: 'Wichita Wind Surge', facility: 'Equity Bank Park', address: '275 S. McLean Blvd., Wichita, KS 67213',
     lat: 37.6814, lon: -97.3458, tz: 'America/Chicago', controller: 'Hunter ACC2', meterGalPerUnit: 1, rainEffPct: 100
   };
+  // Only these working settings can change (on Water Audits); everything else in the profile is fixed.
+  const PROFILE_SETTINGS = ['meterGalPerUnit', 'rainEffPct'];
+  const pickSettings = (o) => PROFILE_SETTINGS.reduce((a, k) => { if (o && o[k] !== undefined) a[k] = o[k]; return a; }, {});
   const profile = {
-    get() { return Object.assign({}, PROFILE_DEFAULT, store.get('profile', {})); },
-    set(patch) { store.set('profile', Object.assign(profile.get(), patch)); }
+    get() { return Object.assign({}, PROFILE_DEFAULT, pickSettings(store.get('profile', {}))); },
+    set(patch) { store.set('profile', Object.assign(pickSettings(store.get('profile', {})), pickSettings(patch))); }
   };
   const DEFAULT_AREAS = ['Infield turf', 'Outfield turf', 'Foul territory – left', 'Foul territory – right', 'Bullpens', 'Right-field berm', 'Warning track', 'Landscape / concourse'];
   const kcTable = () => C.kcTableFrom(store.get('prog.kc', C.DEFAULT_SPECIES));
@@ -72,15 +75,15 @@
   /* ---------- page shell ---------- */
   const PAGES = [
     ['home', 'index.html', 'Home'], ['irrigation', 'irrigation.html', 'Irrigation'], ['water', 'water-audit.html', 'Water Audits'],
-    ['et', 'et-data.html', 'ET Data'], ['moisture', 'moisture.html', 'Turf Moisture'], ['records', 'records.html', 'Records & Site Data'],
-    ['programming', 'programming.html', 'Programming'], ['reference', 'reference.html', 'Reference']
+    ['et', 'et-data.html', 'ET Data'], ['moisture', 'moisture.html', 'Turf Moisture'], ['agronomics', 'agronomics.html', 'Agronomics & Chemical Application'],
+    ['records', 'records.html', 'Records & Site Data'], ['programming', 'programming.html', 'Programming'], ['reference', 'reference.html', 'Reference']
   ];
   const VERSION = '1.0';
-  function shell(pageId, title, subtitle) {
+  function shell(pageId, title) {
     const p = profile.get();
     const h = $('#siteHeader');
     h.className = 'site';
-    h.innerHTML = '<div class="header-row"><div class="brand"><h1>' + esc(title) + '</h1><small>' + esc(subtitle || '') + '</small></div>' +
+    h.innerHTML = '<div class="header-row"><div class="brand"><h1>' + esc(title) + '</h1></div>' +
       '<div class="head-right"><span class="ver" title="Portal version">Version ' + esc(VERSION) + '</span>' +
       '<img class="brand-logo" src="assets/logo.png" alt="' + esc(p.team) + ' logo"></div></div>' +
       '<nav class="site">' + PAGES.map((x) => '<a href="' + x[1] + '"' + (x[0] === pageId ? ' class="on" aria-current="page"' : '') + '>' + esc(x[2]) + '</a>').join('') + '</nav>' +

@@ -29,7 +29,7 @@
       <div class="grid tight">
         <label class="f">CSV or text file(s) from a USB drive or meter<input type="file" id="mFile" accept=".csv,.tsv,.txt,text/csv,text/plain" multiple></label>
         <label class="f">Field area for rows without one<input type="text" id="mArea" list="mAreaList"></label>
-        <label class="f">Method for rows without one<select id="mMethod"><option>VWC probe</option><option>In-ground sensor</option><option>Soil probe / feel</option><option>Other</option></select></label>
+        <label class="f">Method for rows without one<select id="mMethod"><option>VWC probe</option><option>Soil probe / feel</option><option>Other</option></select></label>
       </div>
       <datalist id="mAreaList"></datalist>
       <div class="btns" style="margin-top:8px"><button type="button" class="b s" id="mTemplate">Download a CSV template</button></div>
@@ -40,7 +40,7 @@
 
   <section class="panel" data-tab="targets" data-label="Targets">
     <div class="card"><div class="info">
-      Set a <b>lower limit</b> (irrigate below this) and an <b>upper limit</b> (stop above this) for each field area, a common soil-moisture practice. Nothing here is pre-filled: the right numbers depend on the soil, sensor and turf. See “Setting your limits” below.
+      Set a <b>lower limit</b> (irrigate below this) and an <b>upper limit</b> (stop above this) for each field area, a common soil-moisture practice. Nothing here is pre-filled: the right numbers depend on the soil, the meter and the turf. See “Setting your limits” below.
       <div class="na"><b>No targets on file.</b> Until you enter limits, readings show “No target set”.</div>
     </div></div>
     <div class="card" id="targets"></div>
@@ -50,7 +50,7 @@
         <li><b>Upper limit:</b> irrigate or wait for rain until the area is well wetted and has drained, then take readings. That is about as wet as the area should be.</li>
         <li><b>Lower limit:</b> let the area dry down while checking it daily. Write down the reading when the turf first shows stress (wilt, footprinting, blue-grey colour). Set the lower limit above that value, at the point of maximum allowable depletion, just before stress.</li>
         <li>Repeat in each area type (infield, outfield, berm, bullpens) and at different times of year; compare with the ET schedule and adjust.</li>
-        <li><span class="nv">Need Verified:</span> sensor type and calibration, sample depth and the final limits, confirmed by the turf manager.</li>
+        <li><span class="nv">Need Verified:</span> handheld meter type and calibration, sample depth and the final limits, confirmed by the turf manager.</li>
       </ol>
       <div class="src">Source: USGA Green Section Record, “Site-Specific Irrigation Scheduling”. Steps 1–4 are general practice. Confirm the limits with the turf manager.</div>
     </div></div>
@@ -71,7 +71,7 @@
   const W = WWS, C = W.C, num = C.num, fmt = W.fmt, esc = W.esc;
   const $ = (s) => document.querySelector(s);
   const today = C.todayIso();
-  W.shell('moisture', 'Turf Moisture Test Logs', 'Readings · targets · trends by field area');
+  W.shell('moisture', 'Turf Moisture Test Logs');
 
   const key = (s) => String(s || '').trim().toLowerCase();
   const rowAvg = (r) => { const s = C.stats([r.r1, r.r2, r.r3]); return s ? s.mean : null; };
@@ -101,7 +101,7 @@
         const s = C.targetStatus(a, t ? t.lower : null, t ? t.upper : null);
         return { v: s, cls: s === 'In range' ? 'good' : s === 'No target set' ? '' : 'bad' };
       } },
-      { key: 'method', label: 'Method', type: 'select', options: ['VWC probe', 'In-ground sensor', 'Soil probe / feel', 'Visual only', 'Other'] },
+      { key: 'method', label: 'Method', type: 'select', options: ['VWC probe', 'Soil probe / feel', 'Visual only', 'Other'] },
       { key: 'obs', label: 'Observation', type: 'select', options: ['Normal', 'Dry spot', 'Wet spot', 'Wilt / stress', 'Footprinting', 'Compaction', 'Other'] },
       { key: 'tech', label: 'Tech', type: 'text' },
       { key: 'notes', label: 'Notes', type: 'note' }
@@ -206,7 +206,7 @@
       { key: 'lower', label: 'Lower limit (VWC %)', type: 'number', title: 'Irrigate below this' },
       { key: 'upper', label: 'Upper limit (VWC %)', type: 'number', title: 'Stop above this' },
       { key: 'depth', label: 'Sample depth (in)', type: 'number' },
-      { key: 'sensor', label: 'Sensor / meter', type: 'text' },
+      { key: 'sensor', label: 'Handheld meter', type: 'text', aliases: ['Sensor / meter', 'meter'] },
       { key: 'set', label: 'Date set', type: 'date' },
       { key: 'chk', label: 'Check', calc: (r) => (num(r.lower) !== null && num(r.upper) !== null && num(r.lower) >= num(r.upper) ? { v: 'Lower ≥ upper', cls: 'bad' } : '') },
       { key: 'notes', label: 'How the limits were set', type: 'note' }

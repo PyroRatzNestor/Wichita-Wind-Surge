@@ -101,9 +101,9 @@
       <tr><th>Concept</th><th>General practice</th><th>In this portal</th></tr>
       <tr><td><b>ET-based scheduling</b></td><td>Run times and frequency follow weather ET, species, microclimate, soil and playing surface. USGA cites 20–50% savings over run-time scheduling.</td><td><a href="et-data.html">ET Data</a> → predictive schedule; <a href="#calc" data-goto="calc">Calculators</a></td></tr>
       <tr><td><b>MAD / soil depletion</b></td><td>Irrigate when a set share of plant-available water has been used (50% is a common start).</td><td>MAD % per zone; predicted irrigation dates on ET Data</td></tr>
-      <tr><td><b>Root depth</b></td><td>Sensors are placed at root depth; shallow settings suit mixed rooting and are raised as roots establish.</td><td>Root depth per zone; probe depth in the moisture log</td></tr>
+      <tr><td><b>Root depth</b></td><td>Moisture readings are taken at root depth; shallow settings suit mixed rooting and are raised as roots establish.</td><td>Root depth per zone; probe depth in the moisture log</td></tr>
       <tr><td><b>Cycle &amp; soak</b></td><td>Split run time into short cycles with soak periods on slopes and tight soils to prevent runoff.</td><td>Max cycle estimate on the zone sheet; Calculators</td></tr>
-      <tr><td><b>Soil-moisture limits</b></td><td>A lower limit (irrigate below it) and an upper limit (stop above it) from in-ground sensors. USGA cites 20–80% savings vs calendar or ET scheduling.</td><td><a href="moisture.html">Turf Moisture</a> → targets and status</td></tr>
+      <tr><td><b>Soil-moisture limits</b></td><td>A lower limit (irrigate below it) and an upper limit (stop above it) from soil-moisture readings (this site has no in-ground sensors, so use handheld meter readings). USGA cites 20–80% savings vs calendar or ET scheduling.</td><td><a href="moisture.html">Turf Moisture</a> → targets and status</td></tr>
       <tr><td><b>Water budget</b></td><td>Adjust at system, program, schedule or station level; monthly report card.</td><td><a href="water-audit.html">Water Audits</a> → budget vs actual; seasonal adjust % on Program sheet</td></tr>
       <tr><td><b>Flow monitoring</b></td><td>Compare actual and expected flow; a flow log graph shows leaks and breaks.</td><td>Water Audits → Flow check (deviation flag)</td></tr>
       <tr><td><b>Water window / restrictions</b></td><td>Water around play, maintenance and events.</td><td>Program sheet; game-day checklist</td></tr>
@@ -123,7 +123,7 @@
 <script>
 (function () {
   const W = WWS, C = W.C, num = C.num, fmt = W.fmt;
-  W.shell('programming', 'Controller Programming & Zone Data Sheets', 'Hunter ACC2 programs · zone data · turf blends · calculators · change log');
+  W.shell('programming', 'Controller Programming & Zone Data Sheets');
   function $(s) { return document.querySelector(s); }
 
   const ctxZones = () => ({ blends: W.store.get('prog.blends', []), kc: W.kcTable() });
@@ -200,7 +200,7 @@
     columns: [
       { key: 'controller', label: 'Controller', type: 'select', options: ['Hunter ACC2', 'Other'] },
       { key: 'program', label: 'Program', type: 'text' },
-      { key: 'mode', label: 'Mode', type: 'select', options: ['ET-based', 'Time-based', 'Moisture-based (sensor limits)', 'Manual / syringe'] },
+      { key: 'mode', label: 'Mode', type: 'select', options: ['ET-based', 'Time-based', 'Moisture-based (handheld readings)', 'Manual / syringe'] },
       { key: 'start', label: 'Start time(s)', type: 'text' },
       { key: 'days', label: 'Water days / interval', type: 'text' },
       { key: 'window', label: 'Water window', type: 'text' },

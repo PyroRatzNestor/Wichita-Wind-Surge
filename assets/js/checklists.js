@@ -8,7 +8,7 @@ window.WWS_CHECKLISTS = (function () {
     { k: 'context', label: 'Day type', options: ['Home game day', 'Off day', 'Practice / BP', 'Event (non-baseball)', 'Maintenance window'] },
     { k: 'controller', label: 'Controller', options: ['Hunter ACC2', 'Other / mixed'] },
     { k: 'forecast', label: 'Forecast / conditions' },
-    { k: 'rain', label: 'Rain gauge, last 24 h (in)', type: 'number' },
+    { k: 'rain', label: 'Rain, last 24 h (in, NWS)', type: 'number' },
     { k: 'meter', label: 'Water meter read (at start)' }
   ];
   return [
@@ -20,7 +20,7 @@ window.WWS_CHECKLISTS = (function () {
           { t: 'ADDED: Check the forecast for rain, lightning, wind and freeze; note it in Run info.' },
           { t: 'VERIFY: Confirm the day’s schedule (BP, gates, first pitch, other events) and the stadium’s water window. No program should run on the field while players or crew are on it.', n: 'The water window is not on file yet. Record it on the Programming page once confirmed.' },
           { t: 'ADDED: Read the Hunter ACC2 status: active alarms, paused programs, rain-off, last run. Record alarm or fault text exactly as shown (including any two-wire or decoder fault) and do not clear it before logging.' },
-          { t: 'ADDED: Record the rain gauge / weather-station reading for the last 24 hours (Run info and ET Data → Weather & events).' },
+          { t: 'ADDED: Record the rain for the last 24 hours from the National Weather Service data (ET Data). There is no rain sensor, so after significant rain set rain-off or adjust the programs by hand (Run info and ET Data → Weather & events).' },
           { t: 'ADDED: Take moisture readings at the standard sample points (infield, outfield, berm) and log them on Turf Moisture.', s: 'USGA Green Section Record, “Site-Specific Irrigation Scheduling” – track readings over time to learn thresholds' }
         ] },
         { id: 'gd1', title: '1. Field walk', items: [
@@ -49,9 +49,9 @@ window.WWS_CHECKLISTS = (function () {
         ] },
         { id: 'wk1', title: '1. Field operation', items: [
           { t: 'Run each zone for 1–2 minutes (manual start or program test) and watch the heads: arc, rotation, pop-up, clogged or missing nozzles, leaks. Log problem zones.' },
-          { t: 'VERIFY: If a master valve and flow sensor are installed, check that flow reads zero with all zones off, and compare zone flow with expected (Water Audits → Flow check).', n: 'Neither a master valve nor a flow sensor appears in the Atlas component data. Confirm whether the site has them.' },
+          { t: 'VERIFY: There is no flow sensor, so with all zones off check that the city meter is not moving, and compare zone flow with expected using a timed meter test (Water Audits → Flow check).', n: 'No flow sensor is installed (confirmed by the site owner). Whether the site has a master valve is Need Verified.' },
           { t: 'ADDED: Read the water meter and log it in Water Audits → Meter readings.' },
-          { t: 'Clean the weather station / rain sensor and check that readings are plausible against the nearest NWS or Mesonet station.' },
+          { t: 'Check that the NWS rain and ET on the ET Data page match what you see on the field (there is no rain sensor to clean or test).' },
           { t: 'ADDED: Review the last 7 days of moisture readings against the target limits.' }
         ] }
       ]
@@ -69,11 +69,11 @@ window.WWS_CHECKLISTS = (function () {
         ] },
         { id: 'mo1', title: '1. Hardware', items: [
           { t: 'ADDED: Catch-can (distribution uniformity) test on a rotating sample of zones, or a nozzle / arc / head-height check. Log results in Water Audits.', s: 'MAWEB, “Sports Turf Irrigation Tips” – DU ≥ 80% good, ≥ 85% for championship fields (general guidance, not a standard)' },
-          { t: 'ADDED: Look at the municipal backflow assembly for leaks, damage or a missing tag, and check the test due date in Records → Site documents. Report problems to whoever owns and tests it.', n: 'Do not adjust or repair the assembly. Who owns, tests and services it is Need Verified.' },
+          { t: 'ADDED: Look at the backflow preventer (club-owned) for leaks, damage or a missing tag, and check the test due date in Records → Site documents. Report problems to the club’s responsible party for backflow testing.', n: 'Do not adjust or repair the assembly; testing is done by a certified tester and certified with the City of Wichita under the Cross Connection Permit. Make, model and location are Need Verified.' },
           { t: 'ADDED: Check filters / strainers (if any) for debris and leaks.' },
           { t: 'Open the Hunter ICV valve boxes on a rotating basis (15 valves in the Atlas data): look for leaks at the valve, standing water, and damaged decoder or solenoid splices.', n: 'All 15 ICV valves are 2" per the site owner (the Atlas size field lists 5 of them as 1.5").' },
           { t: 'VERIFY: Inspect valve boxes: lids, standing water, splice condition. Check the surge protection on the two-wire path.', n: 'This field uses a two-wire (decoder) system. Surge-protector locations are Need Verified.' },
-          { t: 'Check soil-moisture sensors / handheld meter against a known reference and re-set limits if needed.', s: 'General practice – set the lower limit at the maximum allowable depletion level, just before the turf begins to stress' }
+          { t: 'Check the handheld soil-moisture meter against a known reference and re-set limits if needed (the site has no in-ground sensors).', s: 'General practice – set the lower limit at the maximum allowable depletion level, just before the turf begins to stress' }
         ] }
       ]
     },
@@ -85,12 +85,12 @@ window.WWS_CHECKLISTS = (function () {
           { t: 'Check the NWS Wichita forecast. Do not pressurise the system while freezing temperatures are forecast.', s: 'weather.gov/ict (NWS Wichita)' },
           { t: 'Walk the site and open valve boxes: look for winter damage, cracked fittings, missing lids, rodent damage.' },
           { t: 'VERIFY: Close all drain valves and re-install any components that were removed at winterization (see the winterization record).', n: 'Drain-valve locations are not on file yet.' },
-          { t: 'Confirm the municipal backflow test certificate is current (Records → Site documents).' }
+          { t: 'Confirm the backflow test certificate is current and certified with the City of Wichita under the Cross Connection Permit (Records → Site documents). The club’s responsible party arranges the test.' }
         ] },
         { id: 'su1', title: '1. Pressurise and test', items: [
-          { t: 'Open the supply valve slowly and fill the mainline slowly to avoid water hammer. Check for leaks at the backflow, mainline, valve boxes and couplers. Do not adjust the municipal backflow assembly.' },
+          { t: 'Open the supply valve slowly and fill the mainline slowly to avoid water hammer. Check for leaks at the backflow, mainline, valve boxes and couplers. Do not adjust the backflow preventer; that is for the club’s certified tester.' },
           { t: 'Run each zone one at a time. Check coverage, heads, pressure and leaks, and that the station’s decoder responds. Record each zone’s flow (GPM) in Water Audits → GPM calculator or Flow check as the season reference flow.', s: 'General practice – flow monitoring compares actual flow with expected' },
-          { t: 'VERIFY: Test any master valve, flow sensor and rain sensor that are installed.', n: 'None is in the Atlas component data. Confirm what the site has.' },
+          { t: 'VERIFY: Test the master valve, if the site has one. There is no flow, rain or soil-moisture sensor to test.', n: 'Whether the site has a master valve is Need Verified.' },
           { t: 'ADDED: Read the water meter and record the start-of-season read.' }
         ] },
         { id: 'su2', title: '2. Controller and data', items: [
@@ -112,10 +112,10 @@ window.WWS_CHECKLISTS = (function () {
           { t: 'Shut off the water supply at the isolation valve and relieve system pressure.' }
         ] },
         { id: 'wn1', title: '1. Drain and blow out', items: [
-          { t: 'VERIFY: Municipal backflow assembly: confirm whether the City or the stadium winterizes it. Do not drain, remove or disassemble it unless that responsibility is confirmed.', n: 'Make, model, location and winterization responsibility are Need Verified.' },
+          { t: 'VERIFY: Backflow preventer (club-owned): confirm with the club’s responsible party who winterizes it. Do not drain, remove or disassemble it unless that is confirmed.', n: 'Make, model, location and who winterizes it are Need Verified.' },
           { t: 'Trained personnel only: blow out zone by zone with eye protection, working from the farthest zone, until only mist comes from the heads. Repeat the sequence. Never exceed the pressure rating of the installed pipe, valves and heads.', n: 'Compressed air can burst components. Pipe, valve and head ratings are Need Verified. Never stand over pressurised pipe or fittings.' },
           { t: 'VERIFY: Open manual drain valves and low-point drains; leave them open.', n: 'Low-point drain locations are not on file yet.' },
-          { t: 'Remove and store pressure gauges and any components the manufacturer says to remove for winter (VERIFY: flow sensor, weather station).' }
+          { t: 'Remove and store pressure gauges and any components the manufacturer says to remove for winter.' }
         ] },
         { id: 'wn2', title: '2. Controller and sign-off', items: [
           { t: 'Put the controller in rain-off / system-off after the blow-out is complete.' },

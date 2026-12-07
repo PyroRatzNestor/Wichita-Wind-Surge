@@ -18,10 +18,25 @@
   <div id="tabs"></div>
 
   <section class="panel" data-tab="daily" data-label="Daily ET data">
-    <div class="card"><h2>Local NOAA data <span>Wichita Eisenhower Airport (KICT) · primary source</span></h2><div class="body">
+    <div class="card"><h2>National Weather Service, Wichita (ICT) <span>first source · loads automatically</span></h2><div class="body">
       <div class="info" style="padding-left:0;padding-right:0">
-        Daily high, low and rain come from <b>NOAA NCEI GHCN-Daily</b> for <b>Wichita Dwight D. Eisenhower National Airport (KICT, station USW00003928)</b>, about <span id="kictMiles">5</span> miles southwest of the ballpark. Values are in inches and °F.
-        <div class="added"><b>ET0 is an estimate.</b> NOAA does not publish evapotranspiration, so ET0 is calculated from the day’s high and low and the latitude with the <b>Hargreaves–Samani</b> equation (FAO-56, eq. 52). It is useful for trends and scheduling, but it is not a measured value and usually reads a little different from Penman–Monteith stations. Rain is measured at the airport, not at the stadium, and summer storms can miss one site and hit the other. Rows are tagged <b>NOAA KICT + Hargreaves ET0</b>.</div>
+        The portal loads the National Weather Service data for the ballpark when this page opens (at most every 12 hours) and when you press the button:
+        <ul>
+          <li><b>Observed, last 30 days:</b> daily high, low and rain at <b>Wichita Dwight D. Eisenhower National Airport (KICT)</b>, about <span id="kictMiles">5</span> miles southwest of the ballpark. This is the same record the NWS Wichita climate pages (NOWData) show, read from the NOAA Regional Climate Centers’ ACIS service. Rows are tagged <b>NWS KICT + Hargreaves ET0</b>.</li>
+          <li><b>Forecast, next 7 days:</b> the NWS Wichita forecast for the ballpark’s grid square (high, low and expected rain). Rows are tagged <b>NWS forecast + Hargreaves ET0</b> and are replaced by observed data once the day has passed.</li>
+        </ul>
+        Only the ballpark’s latitude and longitude are sent. Rows you typed or imported are never overwritten.
+        <div class="added"><b>ET0 is an estimate.</b> The NWS does not publish evapotranspiration, so ET0 is calculated from the day’s high and low and the latitude with the <b>Hargreaves–Samani</b> equation (FAO-56, eq. 52). It is useful for trends and scheduling, but it is not a measured value and usually reads a little different from Penman–Monteith stations. Rain is measured at the airport, not at the stadium, and summer storms can miss one site and hit the other. Forecast rain is the NWS expected amount, not a guarantee.</div>
+      </div>
+      <div class="btns noprint">
+        <button type="button" class="b go" id="nwsLoad">Load NWS data now</button>
+      </div>
+      <div class="msg" id="nwsMsg" role="status"></div>
+      <ul class="muted" id="nwsLinks"></ul>
+    </div></div>
+    <div class="card"><h2>NOAA archive <span>longer history · same airport station</span></h2><div class="body">
+      <div class="info" style="padding-left:0;padding-right:0">
+        For history beyond the last 30 days (for example to build the monthly averages on the Historical summary tab), fetch daily high, low and rain from <b>NOAA NCEI GHCN-Daily</b> for KICT (station USW00003928). It is the same airport record after NOAA’s quality checks. Values are in inches and °F, ET0 is estimated the same way, and rows are tagged <b>NOAA KICT + Hargreaves ET0</b>.
         <div class="warn"><b>Wichita State campus:</b> no NOAA GHCN-Daily station could be confirmed on the Wichita State campus, so it is not offered here. If you know a station ID near the campus, choose <b>Other NOAA station</b>. Weather Underground and Kansas Mesonet links are on the <a href="#local">Local sources</a> tab.</div>
       </div>
       <div class="grid tight">
@@ -31,36 +46,19 @@
         <label class="f">End<input type="date" id="nEnd"></label>
       </div>
       <div class="btns noprint">
-        <button type="button" class="b go" id="nRecent">Fetch last 30 days</button>
-        <button type="button" class="b" id="nRange">Fetch date range</button>
+        <button type="button" class="b" id="nRecent">Fetch last 30 days</button>
+        <button type="button" class="b go" id="nRange">Fetch date range</button>
         <button type="button" class="b g" id="nFill">Fill blank ET0 from High/Low</button>
       </div>
       <div class="msg" id="nMsg"></div>
       <div class="muted">If the browser cannot reach NOAA (offline, blocked or refused), download the daily data from <a href="https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:USW00003928/detail" target="_blank" rel="noopener noreferrer">NOAA Climate Data Online</a> as CSV in <b>Standard</b> units and use <b>Import CSV</b> below (columns DATE, PRCP, TMAX, TMIN are recognized), then press <b>Fill blank ET0</b>.</div>
-    </div></div>
-    <div class="card"><h2>Backup and forecast <span>Open-Meteo · modeled weather</span></h2><div class="body">
-      <div class="info" style="padding-left:0;padding-right:0">
-        Use this for the <b>16-day forecast</b> that the Predictive schedule needs, or to fill gaps. NOAA rows are never overwritten by it, and neither are rows you type or import; NOAA overwrites Open-Meteo rows for the same date. ET values are in <b>inches</b>.
-        <div class="warn"><b>Check before relying on this:</b> Open-Meteo’s free service is <b>for non-commercial use only</b> (under 10,000 calls a day). A professional ball club should confirm whether its terms allow this use or take a commercial plan. Its history comes from the ERA5 reanalysis (about 25 km grid, roughly 5 days behind), so it is <b>modeled</b>, not measured at the stadium. Compare it with the local NOAA data or an on-site station before changing programs. Only the stadium’s latitude and longitude are sent.</div>
-      </div>
-      <div class="grid tight">
-        <label class="f">Latitude<input type="number" step="any" id="lat"></label>
-        <label class="f">Longitude<input type="number" step="any" id="lon"></label>
-        <label class="f">Historical start<input type="date" id="hStart"></label>
-        <label class="f">Historical end<input type="date" id="hEnd"></label>
-      </div>
-      <div class="btns noprint">
-        <button type="button" class="b go" id="fetchRecent">Fetch last 14 days + 16-day forecast</button>
-        <button type="button" class="b" id="fetchHist">Fetch historical range</button>
-      </div>
-      <div class="msg" id="fetchMsg"></div>
     </div></div>
     <div class="card" id="daily"></div>
   </section>
 
   <section class="panel" data-tab="local" data-label="Local sources">
     <div class="card"><div class="info">
-      Where to cross-check the numbers. The portal pulls only from NOAA and Open-Meteo directly; the other sites are links, because Weather Underground and most station networks do not offer a free no-key data feed. To use their numbers, type them into the Daily ET table or import a CSV, and set the Source to say where they came from.
+      Where to cross-check the numbers. The portal pulls directly only from the National Weather Service (observed data through NOAA’s ACIS climate service, and the forecast) and the NOAA archive; the other sites are links, because Weather Underground and most station networks do not offer a free no-key data feed. To use their numbers, type them into the Daily ET table or import a CSV, and set the Source to say where they came from.
       <div class="warn">Weather Underground personal stations (PWS) are owned and maintained by individuals. Their sensors are not calibrated to a standard, so use them to cross-check, and name the station in Source or Notes if you copy a value.</div>
     </div></div>
     <div class="card"><h2>Official and reference sources</h2><div class="body"><ul id="srcLinks"></ul></div></div>
@@ -82,12 +80,12 @@
     </div></div>
     <div class="card"><h2>Average monthly ET0 by calendar month <span>all years in the table</span></h2><div class="body" id="climo"></div></div>
     <div class="card"><h2>Last 30 days and forecast <span>daily ET0 (in)</span></h2><div class="body"><div id="recentChart"></div>
-      <div class="legend"><i style="background:#2f7d32"></i>observed / model history<i style="background:#2563eb"></i>forecast</div></div></div>
+      <div class="legend"><i style="background:#2f7d32"></i>observed<i style="background:#2563eb"></i>forecast</div></div></div>
   </section>
 
   <section class="panel" data-tab="predict" data-label="Predictive schedule">
     <div class="card"><div class="info">
-      A simplified <b>soil-depletion model</b>: each day the root zone loses water to crop ET (ET0 × Kc) and gains effective rain. When depletion reaches the allowed amount (MAD), a refill irrigation is scheduled. Days use the forecast where you have it, observed data otherwise, and the <b>average of past years for that date</b> (±7 days) when neither exists. Future rain is assumed to be zero unless forecast.
+      A simplified <b>soil-depletion model</b>: each day the root zone loses water to crop ET (ET0 × Kc) and gains effective rain. When depletion reaches the allowed amount (MAD), a refill irrigation is scheduled. Days use the forecast where you have it (the NWS forecast covers about 7 days), observed data otherwise, and the <b>average of past years for that date</b> (±7 days) when neither exists. Future rain is assumed to be zero unless forecast.
       <div class="warn"><b>Planning aid only.</b> This does not control the irrigation system. Compare it with the schedule the Hunter ACC2 (or other controller) actually runs, and always treat field checks (moisture readings, probe, visual stress) as the final say. Efficiency, precipitation rate, root depth and MAD must come from the Programming sheet and are <span class="nv">Need Verified</span>.</div>
     </div>
     <div class="grid">
@@ -124,13 +122,9 @@
   const W = WWS, C = W.C, num = C.num, fmt = W.fmt, esc = W.esc;
   const $ = (s) => document.querySelector(s);
   const today = C.todayIso();
-  W.shell('et', 'ET Data – Historical & Predictive', 'Local NOAA daily data · ET0 estimate · soil-depletion schedule · weather log');
+  W.shell('et', 'ET Data – Historical & Predictive');
 
   const prof = W.profile.get();
-  $('#lat').value = prof.lat; $('#lon').value = prof.lon;
-  $('#hEnd').value = C.addDays(today, -6);
-  $('#hStart').value = C.addDays(today, -365);
-  ['lat', 'lon'].forEach((id) => $('#' + id).addEventListener('change', () => W.profile.set({ [id]: num($('#' + id).value) })));
 
   const KICT = { id: 'USW00003928', label: 'NOAA KICT', lat: 37.64753, lon: -97.42999 };
   const miles = (lat1, lon1, lat2, lon2) => {
@@ -151,7 +145,7 @@
       { key: 'rain', label: 'Rain (in)', type: 'number', step: '0.01', aliases: ['rain', 'precip', 'precipitation', 'prcp'] },
       { key: 'tmax', label: 'High (°F)', type: 'number', aliases: ['high', 'tmax', 'max temp'] },
       { key: 'tmin', label: 'Low (°F)', type: 'number', aliases: ['low', 'tmin', 'min temp'] },
-      { key: 'source', label: 'Source', type: 'text', suggest: () => ['NOAA KICT + Hargreaves ET0', 'NOAA KICT', 'Weather Underground (station ID)', 'Kansas Mesonet', 'Manual', 'Hunter ACC2 / on-site station', 'Open-Meteo', 'CSV import'] },
+      { key: 'source', label: 'Source', type: 'text', suggest: () => ['NWS KICT + Hargreaves ET0', 'NWS forecast + Hargreaves ET0', 'NOAA KICT + Hargreaves ET0', 'Weather Underground (station ID)', 'Kansas Mesonet', 'Manual', 'Hunter ACC2', 'CSV import'] },
       { key: 'kind', label: 'Type', calc: (r) => (r.date ? (r.date > today || C.isForecastRow(r) ? { v: 'Forecast', cls: 'mid' } : { v: 'Observed', cls: 'good' }) : '') }
     ],
     onChange: () => { renderSummary(); renderPredict(); }
@@ -171,17 +165,65 @@
     ]
   });
 
-  /* ---------- NOAA / NCEI fetch (primary) ---------- */
+  /* ---------- National Weather Service (first source): observed via ACIS + gridpoint forecast ---------- */
+  const WX_SOURCE = /^(nws|noaa|open-meteo)/i; // rows the weather services may replace; anything else was typed or imported
+  const NWS_EVERY_MS = 12 * 3600000;
+  const nwsMsg = (t, err) => { const m = $('#nwsMsg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); };
+  async function getJson(url, what) {
+    let res;
+    try { res = await fetch(url); } catch (e) { throw new Error('could not reach ' + what + ' (offline, blocked or refused)'); }
+    if (!res.ok) throw new Error(what + ' returned ' + res.status);
+    return res.json();
+  }
+  const summary = (r) => r.added + ' added, ' + r.updated + ' updated' + (r.kept ? ', ' + r.kept + ' kept (your own rows)' : '');
+  async function loadNws(btn, auto) {
+    btn.disabled = true;
+    nwsMsg(auto ? 'Loading the latest National Weather Service data…' : 'Loading…');
+    const done = [];
+    const errs = [];
+    try {
+      const json = await getJson(C.acisUrl({ sid: KICT.id, start: C.addDays(today, -30), end: C.addDays(today, -1) }), 'the NWS climate service');
+      const rows = C.parseAcisDaily(json, 'NWS KICT', KICT.lat);
+      if (!rows.length) throw new Error('no daily records were returned');
+      done.push('observed ' + rows.length + ' days (' + summary(daily.upsert(rows, 'date', (ex) => !WX_SOURCE.test(ex.source || ''))) + ')');
+    } catch (e) { errs.push('Observed data: ' + e.message + '.'); }
+    try {
+      const points = await getJson(C.nwsPointsUrl(prof.lat, prof.lon), 'the NWS forecast service');
+      const grid = await getJson(C.nwsGridUrl(points), 'the NWS forecast service');
+      const rows = C.parseNwsGrid(grid, { lat: prof.lat, tz: prof.tz, today, source: 'NWS forecast' });
+      if (!rows.length) throw new Error('no forecast days were returned');
+      const isOld = (ex) => C.isForecastRow(ex) || (C.normalizeDate(ex.date) || '') >= today;
+      done.push('forecast ' + rows.length + ' days (' + summary(daily.upsert(rows, 'date', (ex) => !(WX_SOURCE.test(ex.source || '') && isOld(ex)))) + ')');
+    } catch (e) { errs.push('Forecast: ' + e.message + '.'); }
+    if (!errs.length) W.store.set('et.nwsLoaded', Date.now());
+    const stamp = new Date().toLocaleString('en-US', { timeZone: prof.tz, dateStyle: 'medium', timeStyle: 'short' });
+    nwsMsg(((done.length ? 'NWS data loaded ' + stamp + ': ' + done.join('; ') + '. ' : '') + errs.join(' ') +
+      (errs.length ? ' Use the NWS links below, the NOAA archive, or Import CSV instead.' : '')).trim(), errs.length > 0);
+    btn.disabled = false;
+  }
+  $('#nwsLoad').addEventListener('click', (e) => loadNws(e.target, false));
+  const nwsLink = (href, text) => '<li><a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(text) + '</a></li>';
+  $('#nwsLinks').innerHTML =
+    nwsLink('https://www.weather.gov/ict/climate', 'NWS Wichita climate page') +
+    nwsLink('https://www.weather.gov/wrh/climate?wfo=ict', 'NOWData: daily and monthly data for Wichita') +
+    nwsLink('https://forecast.weather.gov/product.php?site=ICT&product=CF6&issuedby=ICT', 'Monthly climate data (CF6) for Wichita') +
+    nwsLink('https://forecast.weather.gov/product.php?site=ICT&product=CLI&issuedby=ICT', 'Daily climate report (CLI) for Wichita') +
+    nwsLink('https://forecast.weather.gov/MapClick.php?lat=37.6814&lon=-97.3458', '7-day forecast for Equity Bank Park');
+  const lastNws = W.store.get('et.nwsLoaded', 0);
+  if (!(Date.now() - lastNws < NWS_EVERY_MS)) loadNws($('#nwsLoad'), true);
+  else nwsMsg('NWS data was loaded ' + new Date(lastNws).toLocaleString('en-US', { timeZone: prof.tz, dateStyle: 'medium', timeStyle: 'short' }) + '. It refreshes automatically after 12 hours, or press Load NWS data now.');
+
+  /* ---------- NOAA / NCEI archive (longer history) ---------- */
   const nMsg = (t, err) => { const m = $('#nMsg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); };
   $('#nEnd').value = C.addDays(today, -1);
-  $('#nStart').value = C.addDays(today, -30);
+  $('#nStart').value = C.addDays(today, -365);
   $('#nStation').addEventListener('change', () => { $('#nOtherWrap').hidden = $('#nStation').value !== 'other'; });
   const stationInfo = () => {
     if ($('#nStation').value !== 'other') return KICT;
     const id = $('#nOther').value.trim().replace(/^GHCND:/i, '').toUpperCase();
-    return { id, label: 'NOAA ' + id, lat: num($('#lat').value) === null ? prof.lat : num($('#lat').value) };
+    return { id, label: 'NOAA ' + id, lat: prof.lat };
   };
-  const protectNoaa = (ex) => !/^(open-meteo|noaa)/i.test(ex.source || '');
+  const protectNoaa = (ex) => !WX_SOURCE.test(ex.source || '');
   async function runNoaa(btn, start, end) {
     let st, url;
     try {
@@ -210,7 +252,7 @@
     runNoaa(e.target, s, en);
   });
   $('#nFill').addEventListener('click', () => {
-    const lat = num($('#lat').value) === null ? prof.lat : num($('#lat').value);
+    const lat = prof.lat;
     let n = 0;
     daily.rows().forEach((r) => {
       if (num(r.et0) !== null || !r.date || r.date > today) return;
@@ -224,51 +266,19 @@
     nMsg(n ? 'Estimated ET0 for ' + n + ' day(s) from the high and low (Hargreaves–Samani).' : 'No rows need it: every past day with a High and Low already has ET0.');
   });
 
-  /* ---------- Open-Meteo fetch (backup and forecast) ---------- */
-  const msg = (t, err) => { const m = $('#fetchMsg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); };
-  async function getRows(opts) {
-    const url = C.openMeteoUrl(Object.assign({ lat: $('#lat').value, lon: $('#lon').value, timezone: prof.tz }, opts));
-    let res;
-    try { res = await fetch(url); } catch (e) { throw new Error('Could not reach Open-Meteo (offline or blocked). You can still type or import ET data.'); }
-    if (!res.ok) {
-      let reason = '';
-      try { reason = (await res.json()).reason || ''; } catch (e) { /* no body */ }
-      throw new Error('Open-Meteo returned ' + res.status + (reason ? ': ' + reason : ''));
-    }
-    return C.parseOpenMeteoDaily(await res.json(), 'Open-Meteo', today);
-  }
-  const protect = (ex) => !/^open-meteo/i.test(ex.source || '');
-  async function run(btn, opts) {
-    btn.disabled = true;
-    msg('Fetching…');
-    try {
-      const rows = await getRows(opts);
-      if (!rows.length) { msg('Open-Meteo returned no ET values for that range.', true); return; }
-      const r = daily.upsert(rows, 'date', protect);
-      msg('Loaded ' + rows.length + ' days: ' + r.added + ' added, ' + r.updated + ' updated' + (r.kept ? ', ' + r.kept + ' kept (NOAA or your own rows)' : '') + '.');
-    } catch (e) { msg(e.message, true); } finally { btn.disabled = false; }
-  }
-  $('#fetchRecent').addEventListener('click', (e) => run(e.target, { mode: 'forecast', pastDays: 14, forecastDays: 16 }));
-  $('#fetchHist').addEventListener('click', (e) => {
-    let s = C.normalizeDate($('#hStart').value);
-    let en = C.normalizeDate($('#hEnd').value);
-    const latest = C.addDays(today, -5);
-    if (!s || !en) { msg('Enter a valid start and end date.', true); return; }
-    if (en > latest) en = latest;
-    if (s > en) { msg('Start must be on or before the end date (history is available up to ' + latest + ').', true); return; }
-    if (C.daysBetween(s, en) > 3660) { msg('Please fetch at most 10 years at a time.', true); return; }
-    run(e.target, { mode: 'archive', start: s, end: en });
-  });
-
   /* ---------- local sources and Weather Underground list ---------- */
   const [wy, wm, wd] = today.split('-').map(Number);
   const wuDate = wy + '-' + wm + '-' + wd;
   const linkLi = (href, text, note) => '<li><a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(text) + '</a>' + (note ? ' – ' + esc(note) : '') + '</li>';
   $('#srcLinks').innerHTML =
-    linkLi('https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:USW00003928/detail', 'NOAA Climate Data Online: Wichita Eisenhower Airport (USW00003928)', 'daily summaries; order CSV in Standard units') +
-    linkLi('https://www.ncei.noaa.gov/support/access-data-service-api-user-documentation', 'NOAA Access Data Service documentation', 'the service the Fetch button calls') +
-    linkLi('https://www.weather.gov/ict/', 'National Weather Service, Wichita', 'forecast, climate and rainfall reports') +
+    linkLi('https://www.weather.gov/ict/climate', 'National Weather Service Wichita: climate', 'first source; NOWData, monthly (CF6) and daily (CLI) climate reports') +
+    linkLi('https://www.weather.gov/wrh/climate?wfo=ict', 'NWS NOWData for Wichita', 'daily and monthly records at Eisenhower Airport') +
+    linkLi('https://www.weather.gov/ict/', 'National Weather Service, Wichita', 'forecast, warnings and rainfall reports') +
     linkLi('https://forecast.weather.gov/data/obhistory/KICT.html', 'NWS recent observations at KICT', 'hourly temperature and rain for the last few days') +
+    linkLi('https://www.rcc-acis.org/docs_webservices.html', 'ACIS web services documentation', 'the NOAA Regional Climate Centers service the NWS loader reads observed days from') +
+    linkLi('https://www.weather.gov/documentation/services-web-api', 'api.weather.gov documentation', 'the NWS service the forecast comes from') +
+    linkLi('https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:USW00003928/detail', 'NOAA Climate Data Online: Wichita Eisenhower Airport (USW00003928)', 'daily summaries; order CSV in Standard units') +
+    linkLi('https://www.ncei.noaa.gov/support/access-data-service-api-user-documentation', 'NOAA Access Data Service documentation', 'the service the NOAA archive buttons call') +
     linkLi('https://www.wunderground.com/weather/us/ks/wichita', 'Weather Underground: Wichita') +
     linkLi('https://www.wunderground.com/history/daily/us/ks/wichita/KICT/date/' + wuDate, 'Weather Underground history: KICT for today (' + wuDate + ')', 'same airport as the NOAA station') +
     linkLi('https://www.wunderground.com/wundermap?lat=37.6814&lon=-97.3458', 'WunderMap at Equity Bank Park', 'personal stations around the ballpark') +
