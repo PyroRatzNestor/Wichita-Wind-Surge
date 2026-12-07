@@ -18,6 +18,13 @@
   <div id="tabs"></div>
 
   <section class="panel" data-tab="daily" data-label="Daily ET data">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Read the NWS load message, or choose <b>Load NWS data now</b>. Check each row's source: KICT is an airport observation; forecast rows are predictions for the park. ET0 is estimated from temperatures.</li>
+        <li>For older dates, select the station and dates under NOAA archive and choose <b>Fetch date range</b>.</li>
+        <li>If the feed is unavailable, add a manual row or import a NOAA CSV in Standard units. CSV import replaces matching dates. Use <b>Fill blank ET0 from High/Low</b> when temperatures are present.</li>
+      </ol>
+    </details>
     <div class="card"><h2>National Weather Service, Wichita (ICT) <span>first source · loads automatically</span></h2><div class="body">
       <div class="info" style="padding-left:0;padding-right:0">
         The portal loads the National Weather Service data for the ballpark when this page opens (at most every 12 hours) and when you press the button:
@@ -57,6 +64,12 @@
   </section>
 
   <section class="panel" data-tab="local" data-label="Local sources">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Open an official source or a listed station to compare its rain with the airport's reading. Check the station and date before using the number.</li>
+        <li>Add a station ID to the Weather Underground table to create its link. This does not import readings: enter or import them on Daily ET data and name the station in Source.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       Where to cross-check the numbers. The portal pulls directly only from the National Weather Service (observed data through NOAA’s ACIS climate service, and the forecast) and the NOAA archive; the other sites are links, because Weather Underground and most station networks do not offer a free no-key data feed. To use their numbers, type them into the Daily ET table or import a CSV, and set the Source to say where they came from.
       <div class="warn">Weather Underground personal stations (PWS) are owned and maintained by individuals. Their sensors are not calibrated to a standard, so use them to cross-check, and name the station in Source or Notes if you copy a value.</div>
@@ -70,6 +83,12 @@
   </section>
 
   <section class="panel" data-tab="summary" data-label="Historical summary">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Select a turf blend under <b>Apply Kc of</b>, or type its crop coefficient. Compare monthly reference ET (ET0) with the resulting crop ET (ETc).</li>
+        <li>Use the monthly averages for longer-term comparisons and the daily chart for recent observations versus forecasts. For more history, load earlier dates on Daily ET data.</li>
+      </ol>
+    </details>
     <div class="card"><h2>Historical ET <span>monthly totals · climatology</span></h2><div class="body">
       <div class="grid tight">
         <label class="f">Apply Kc of<select id="kcPick"></select></label>
@@ -84,6 +103,13 @@
   </section>
 
   <section class="panel" data-tab="predict" data-label="Predictive schedule">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Load a Programming zone or enter its root depth, soil water capacity, crop coefficient, efficiency and precipitation rate. Check the starting depletion against field conditions.</li>
+        <li>Choose a start date and 1–60 days. Read the projected irrigation table to see when the model expects the soil to reach its allowed depletion.</li>
+        <li>Check whether a day uses forecast or historical data and compare the result with a field moisture reading. This projection does not program the ACC2.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       A simplified <b>soil-depletion model</b>: each day the root zone loses water to crop ET (ET0 × Kc) and gains effective rain. When depletion reaches the allowed amount (MAD), a refill irrigation is scheduled. Days use the forecast where you have it (the NWS forecast covers about 7 days), observed data otherwise, and the <b>average of past years for that date</b> (±7 days) when neither exists. Future rain is assumed to be zero unless forecast.
       <div class="warn"><b>Planning aid only.</b> This does not control the irrigation system. Compare it with the schedule the Hunter ACC2 (or other controller) actually runs, and always treat field checks (moisture readings, probe, visual stress) as the final say. Efficiency, precipitation rate, root depth and MAD must come from the Programming sheet and are <span class="nv">Need Verified</span>.</div>
@@ -111,6 +137,12 @@
   </section>
 
   <section class="panel" data-tab="events" data-label="Weather & events">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Add a row for the date and type of event, such as a storm, a game or a tarp change.</li>
+        <li>In <b>Effect on turf / watering</b>, record what changed on the field. Enter the day's numerical rain and ET readings on Daily ET data instead.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">A short diary of storms, heat, freezes, tarp on/off, home games, concerts and closures, and what they did to the turf or the watering plan. Daily rain and ET numbers go in the <a href="#daily">Daily ET data</a> tab.</div></div>
     <div class="card" id="events"></div>
   </section>

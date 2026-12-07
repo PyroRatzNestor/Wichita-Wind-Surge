@@ -18,6 +18,13 @@
   <div id="tabs"></div>
 
   <section class="panel" data-tab="zones" data-label="Zone data sheet">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Add a row for a station. Give it a zone name you can reuse in the audit logs, enter the area in square feet and select its turf blend.</li>
+        <li>Fill in measured flow, precipitation rate, efficiency and root-zone details as they become available. Grey cells are calculated; leave unknown inputs blank.</li>
+        <li>Use this zone in Calculators or ET Data → Predictive schedule. Its area, blend and efficiency also feed the monthly water-demand estimate.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       <b>The zone data sheet drives the other pages.</b> Area, blend, precipitation rate, efficiency, root depth and MAD feed the ET projection, the water-budget estimate and the calculators. This is the per-zone information that ET- and moisture-based scheduling needs. Every value is <span class="nv">Need Verified</span> until it is measured or read from the installed controller.
       <div class="added"><b>Columns:</b> <b>AWHC</b> = available water holding capacity of the rootzone (in. of water per ft of soil). <b>MAD</b> = management allowed depletion, the share of available water you let the turf use before irrigating. <b>Max cycle</b> is a planning estimate = infiltration ÷ precipitation rate × 60 unless you enter an override. Grey columns are calculated.</div>
@@ -26,6 +33,13 @@
   </section>
 
   <section class="panel" data-tab="blends" data-label="Turf blends &amp; Kc">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Review the species crop coefficients in the lower table; the starting values are not field measurements.</li>
+        <li>Add a named blend in the upper table. Pick up to four species and enter their percentages. Check that <b>Total %</b> is 100 and read the weighted <b>Blend Kc</b>.</li>
+        <li>Use that blend name on the Zone data sheet so the zone uses the calculated coefficient.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       Real sports turf is often a <b>blend</b> (for example Kentucky bluegrass with perennial ryegrass, or a cool-season stand over bermudagrass). Enter the species mix for each field area. The blend’s crop coefficient (Kc) is the <b>percentage-weighted average</b> of its species’ Kc, and every zone that uses the blend picks it up.
       <div class="warn"><b>Starting Kc values only.</b> Cool-season 0.75 sits inside the 0.6–0.9 range quoted by MAWEB; warm-season 0.80 is the low end of the 0.8–1.0 sports-turf range quoted by MAWEB; zoysiagrass is unsourced. All are <span class="nv">Need Verified</span>, so replace them with values you trust for Wichita and this field.
@@ -36,6 +50,13 @@
   </section>
 
   <section class="panel" data-tab="programs" data-label="Program sheet">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Add a row for each program on the installed controller. Copy its name, mode, zones, start times and water days.</li>
+        <li>Record its water window, seasonal adjustment and cycle settings. This sheet documents the ACC2; editing a row does not send settings to it.</li>
+        <li>When a setting changes, update the row and record the old and new values in Change log.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       Record what is actually loaded in the controller (the Hunter ACC2, or another controller) so changes can be checked later. Log every change on the <a href="#changes" data-goto="changes">Change log</a> tab.
       <div class="na"><b>Program names, water window and the number of programs are not on file.</b> Everything below is <span class="nv">Need Verified</span> against the installed Hunter ACC2.</div>
@@ -44,11 +65,24 @@
   </section>
 
   <section class="panel" data-tab="changes" data-label="Change log">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Add a dated row and select the level of the change: system, program, schedule or station. Identify the affected program or zone.</li>
+        <li>Record the setting, old value, new value, reason and who changed it. For example, record a shift in start time here; a replaced sprinkler head belongs in the Repairs log.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">Every change made to a controller, program, schedule or station (run time, start time, Kc, root depth, MAD, seasonal adjust, water budget, moisture limits). Writing down the old and new value makes it possible to roll back, and to see what changed before a problem appeared. Physical repairs go in <a href="records.html#repairs">Records → Repairs log</a>.</div></div>
     <div class="card" id="changes"></div>
   </section>
 
   <section class="panel" data-tab="calc" data-label="Calculators">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>For run time, load a zone or enter its crop coefficient, efficiency and precipitation rate. Enter ET0 in inches per day and the days between irrigations.</li>
+        <li>For a different question, use the matching card: flow and area for precipitation rate, area for gallons versus inches, or root depth and soil capacity for a watering interval.</li>
+        <li>Read the result below that card as you change the inputs. These are planning calculations, not changes to a controller program.</li>
+      </ol>
+    </details>
     <div class="card"><h2>Run time from ET <span>what an ET-based program works out</span></h2><div class="body">
       <div class="grid tight">
         <label class="f">Load from zone<select id="cz"></select></label>
@@ -94,6 +128,12 @@
   </section>
 
   <section class="panel" data-tab="cross" data-label="Scheduling concepts">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Find the concept in the first column, such as cycle and soak or soil-moisture limits. The middle column explains what it means in the field.</li>
+        <li>Use <b>In this portal</b> to find the calculator or log that uses it. Verify the actual setting on the ACC2 rather than treating a reference example as its program.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       The scheduling ideas used across this portal, in golf-course and sports-turf practice, and where each one lives here. <b>The Hunter ACC2 settings actually in use are <span class="nv">Need Verified</span></b> and should be read from the controller.
     </div>

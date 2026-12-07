@@ -18,6 +18,13 @@
   <div id="tabs"></div>
 
   <section class="panel" data-tab="meter" data-label="Meter readings">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Check the unit on the meter face or bill and select it under <b>Meter reads in</b>. The gallons-per-unit setting is used to convert the readings.</li>
+        <li>Choose <b>+ Add row</b>. Enter the date, the meter name and the cumulative dial reading, not the gallons used since last time.</li>
+        <li>Use the same meter name on the next reading. The difference between the two readings is the usage that feeds Budget vs actual.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       Log water-meter reads (daily, weekly or whenever the crew reads it). Usage is the difference between one read and the previous read for the same meter, so the more regular the reads, the better the picture. The stadium is on city water, so give the city meter (and any separate irrigation or building meter) its own name in <b>Meter / POC</b>.
       <div class="grid tight" style="padding:8px 0 0">
@@ -32,6 +39,13 @@
   </section>
 
   <section class="panel" data-tab="gpm" data-label="GPM calculator">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Set <b>Watering days per month</b> and each zone's run minutes per watering day. A blank Actual GPM uses Design GPM; a zero means zero flow.</li>
+        <li>For a timed test, select the zone and enter the meter volume <em>used</em>, its unit and the elapsed minutes. Choose <b>Apply as Actual GPM</b> for that zone.</li>
+        <li>Review the recalculated daily and monthly gallons. Choose <b>Save snapshot to Audit history</b> to keep these totals before changing the schedule.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       Built from the <b>Wichita Wind Surge Irrigation GPM Calculator</b> workbook (<a href="assets/site-data/Wind%20Surge%20GPM%20Log.xlsm" download>download the original .xlsm</a>). For each zone, <b>daily use</b> = GPM × scheduled run time, and <b>monthly use</b> = daily use × watering days per month. The GPM used is the <b>Actual</b> GPM when one is entered, otherwise the <b>Design</b> GPM; an entered 0 is kept as 0.
       <div class="added"><b>Run time</b> is the total minutes a zone runs on a watering day, as in the workbook. System minutes are the sum of zone run times, not clock time. Daily use is gallons per watering day, not GPM.</div>
@@ -57,6 +71,13 @@
   </section>
 
   <section class="panel" data-tab="budget" data-label="Budget vs actual">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Choose the year, enter the monthly budget in gallons and check the effective rain percentage.</li>
+        <li>Compare the budget with actual use from Meter readings and estimated demand from ET Data and the Programming zone sheet. A dash means missing data, not zero use.</li>
+        <li>Check the date coverage before comparing a partial month. Use <b>Export budget CSV</b> to share the selected year's figures.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       Compare a monthly water budget with what the meter shows and with a planning estimate from weather. This mirrors a monthly water budget (a target monthly volume) and golf central-control reporting of monthly and yearly use.
       <div class="added"><b>How the numbers are made:</b> <b>Budget</b> is what you type. <b>Estimated demand</b> = for each zone on the Programming sheet, (monthly ET0 × Kc − effective rain) ÷ efficiency, converted to gallons over the zone area, summed. It needs ET data (ET Data page) and zones with a turf blend, area and efficiency. <b>Actual</b> is meter usage; each read-to-read total is spread evenly over the days between the reads, so months only partly covered by reads show partial totals.</div>
@@ -73,6 +94,12 @@
   </section>
 
   <section class="panel" data-tab="du" data-label="Distribution uniformity">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Add a row for the tested zone and date. Enter each catch-can reading in the same unit, separated by commas or spaces; don't enter just the average.</li>
+        <li>Read the low-quarter DU to see how the driest quarter compares with the whole zone. Note wind or unusual coverage so the next test can be compared fairly.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       <b>Catch-can test:</b> set out collection cans in a grid across the zone, run the zone for a timed run, and enter every can’s reading, separated by commas, spaces or new lines. <b>DU (low quarter)</b> = the average of the lowest quarter of the cans ÷ the average of all cans. A low DU means dry spots even when the average depth looks fine, and the <b>multiplier</b> shows how much longer the zone would need to run to bring the driest quarter up to the average (which wastes water everywhere else, so fix coverage first).
       <div class="added">MAWEB’s sports-turf irrigation guidance suggests a DU of at least 80%, and 85% or better for championship fields. The pills use those numbers. Record wind, pressure and the test conditions in Notes.
@@ -82,6 +109,12 @@
   </section>
 
   <section class="panel" data-tab="flow" data-label="Flow check">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Add a row with the zone, test method and measured GPM. Enter expected GPM, or leave it blank to use the matching Programming zone's flow.</li>
+        <li>Compare the deviation with the percentage threshold above the table. A flag calls for a field check; it is not an alarm from a flow sensor.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       Compare the <b>measured</b> flow of a zone (from a timed city-meter test or a portable flow meter) with its <b>expected</b> flow (leave blank to use the GPM on the Programming zone sheet). A reading well above expected points to a leak or break; well below points to a clog, closed valve or low pressure. This system has <b>no flow sensor</b>, so these manual checks and the city meter are the only flow records.
       <div class="grid tight" style="padding:8px 0 0">
@@ -92,9 +125,25 @@
     <div class="card" id="flow"></div>
   </section>
 
-  <section class="panel" data-tab="audit" data-label="Audit checklist"><div id="chk-audit"></div></section>
+  <section class="panel" data-tab="audit" data-label="Audit checklist">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Fill in <b>Run info</b> for this audit. Check each inspection as it is done and use the note button beside a step for exceptions.</li>
+        <li>Enter the actual readings on Meter readings, Distribution uniformity or Flow check. The checklist tracks completion, not the test values.</li>
+        <li>Export the run CSV for individual steps if needed. <b>Complete run &amp; save</b> files a summary in Audit history and starts a fresh checklist.</li>
+      </ol>
+    </details>
+    <div id="chk-audit"></div>
+  </section>
 
   <section class="panel" data-tab="custom" data-label="Build custom audit">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Choose <b>New blank audit</b> or <b>Start from the standard audit</b>. Name the audit, name its sections and write one step per line.</li>
+        <li>Choose <b>Save audit</b> to keep the reusable checklist in this browser. Use the checklist below the editor to conduct a run.</li>
+        <li>Choose <b>Complete run &amp; save</b> on the checklist to send that run to Audit history. Saving the template alone does not submit a run.</li>
+      </ol>
+    </details>
     <div class="card noprint"><div class="info">
       Build your own audit in the same format as the standard <a href="#audit">Audit checklist</a>: sections of steps with a checkbox, a note, a progress bar, PDF and CSV. Write one step per line. Start a line with <b>VERIFY:</b> or <b>ADDED:</b> to get the same tags as the standard audit. Saved audits stay in this browser, and finished runs go to <a href="#history">Audit history</a>.
     </div>
@@ -117,6 +166,12 @@
   </section>
 
   <section class="panel" data-tab="history" data-label="Audit history">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Filter for an audit name or a GPM snapshot. Read the saved notes and totals for that run rather than the current calculator settings.</li>
+        <li>Use <b>+ Add row</b> for an audit completed on paper. For individual meter readings or catch-can results, open the corresponding test tab.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">Every audit saved from the <a href="#audit">Audit checklist</a> or a custom audit, plus any <a href="#gpm">GPM calculator</a> snapshots. Add or edit rows by hand for audits done on paper. Meter reads, catch-can tests and flow checks are saved from their own tabs.</div></div>
     <div class="card" id="history"></div>
   </section>

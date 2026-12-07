@@ -18,6 +18,13 @@
   <div id="tabs"></div>
 
   <section class="panel" data-tab="log" data-label="Moisture log">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Choose <b>+ Add row</b>. Enter the area, sample point, depth and up to three VWC percentages. Optional latitude and longitude help you find the same spot next time.</li>
+        <li>For a meter export, choose the CSV from this computer or a USB drive. Check the preview and duplicates before adding the readings.</li>
+        <li>Compare the average with <b>Vs target</b>. If it says “No target set,” open Targets and set the limits for that field area.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       Record soil-moisture readings at the same sample points and depth each time so they can be compared over time. Enter up to three readings per spot as <b>volumetric water content (VWC %)</b>; the table averages them and compares the average with the area’s target range from the <b>Targets</b> tab. Qualitative checks (probe, feel, visual stress) can be recorded in the observation and notes columns. <b>Latitude and longitude</b> are optional: type decimal degrees from the meter’s GPS or a phone map (for example 37.6814 and -97.3458; west longitudes are negative) so the exact sample spot can be found again.
       <div class="added">USGA’s site-specific scheduling article says to track soil-moisture readings over time, learn how the turf looks and performs at different moisture levels, and build irrigation thresholds from that. A threshold can differ between locations and change over a season, so the targets here are blank until you set them.
@@ -39,6 +46,12 @@
   </section>
 
   <section class="panel" data-tab="targets" data-label="Targets">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Add a row using the same field area name as the Moisture log. Record the sample depth and handheld meter used.</li>
+        <li>Enter the lower and upper VWC percentages confirmed for that area. The log compares its average readings against these limits; Trends shows the range on the chart.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       Set a <b>lower limit</b> (irrigate below this) and an <b>upper limit</b> (stop above this) for each field area, a common soil-moisture practice. Nothing here is pre-filled: the right numbers depend on the soil, the meter and the turf. See “Setting your limits” below.
       <div class="na"><b>No targets on file.</b> Until you enter limits, readings show “No target set”.</div>
@@ -57,6 +70,12 @@
   </section>
 
   <section class="panel" data-tab="trends" data-label="Trends &amp; summary">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Select an area to see its daily average VWC over time. The green band appears when that area has target limits.</li>
+        <li>Compare the selected area with the <b>All areas</b> table. To investigate a jump or gap, look up the original date and sample point in Moisture log.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">One line per area: the daily average of your VWC readings, with the target range shaded green when limits are set.</div>
       <div class="grid tight"><label class="f">Area<select id="tArea"></select></label></div>
       <div class="body"><div class="kpis" id="tKpi"></div><div id="tChart"></div>

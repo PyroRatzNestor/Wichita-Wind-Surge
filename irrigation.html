@@ -18,6 +18,13 @@
   <div id="tabs"></div>
 
   <section class="panel" data-tab="equipment" data-label="Equipment register">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Find an item by typing its name or zone in <b>Filter</b>. Atlas equipment is already listed; use <b>+ Add row</b> for an unlisted item.</li>
+        <li>Enter the serial or tag, condition, last service and next due date. Read <b>Due status</b> for upcoming work. The installation date is fixed.</li>
+        <li>Use Notes for equipment details. Record the work and parts for a physical repair in Records &amp; Site Data → Repairs log.</li>
+      </ol>
+    </details>
     <div class="card"><h2>System at a glance</h2><div class="info">
       <div class="kpis" id="glance"></div>
       <p class="muted" style="margin:8px 0 0">Source: the site owner for the controller, valve, decoder, backflow and water-supply details; the Atlas GIS data for counts and positions (<a href="https://app.atlas.co/shared/8cIQfo2RogMNL4qHHgAy?interfaceId=m3FCO4JgDw342p9fdt750" target="_blank" rel="noopener noreferrer">open the live Atlas map</a>). See <a href="records.html#docs">Records → Site documents</a> for the Hunter ACC2, ICV and ICD manuals and <a href="records.html#site">Site map &amp; assets</a> for the ballpark profile and map.</p>
@@ -30,18 +37,75 @@
     <div class="card" id="equipment"></div>
   </section>
 
-  <section class="panel" data-tab="gameday" data-label="Game-day"><div id="chk-gameday"></div></section>
-  <section class="panel" data-tab="weekly" data-label="Weekly"><div id="chk-weekly"></div></section>
-  <section class="panel" data-tab="monthly" data-label="Monthly"><div id="chk-monthly"></div></section>
-  <section class="panel" data-tab="startup" data-label="Spring start-up"><div id="chk-startup"></div></section>
-  <section class="panel" data-tab="winterize" data-label="Fall winterization"><div id="chk-winterize"></div></section>
+  <section class="panel" data-tab="gameday" data-label="Game-day">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Start in <b>Run info</b> with the date, crew and day type. Record the forecast and rain before the field walk.</li>
+        <li>Check each task as you finish it. Use its note button to identify a wet spot, alarm or follow-up. Put numerical moisture readings in Turf Moisture.</li>
+        <li>Use <b>Export run CSV</b> if you need the step-by-step record before choosing <b>Complete run &amp; save</b>. Saving sends a summary to Completed runs and clears the checklist for next time.</li>
+      </ol>
+    </details>
+    <div id="chk-gameday"></div>
+  </section>
+  <section class="panel" data-tab="weekly" data-label="Weekly">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Enter the crew and date. Under <b>Controller and programs</b>, compare the installed schedule with the Program sheet and note any alarm text.</li>
+        <li>Under <b>Field operation</b>, check the items actually inspected and add zone-specific notes. Enter the meter reading in Water Audits → Meter readings.</li>
+        <li>Choose <b>Complete run &amp; save</b> to file the weekly summary in Completed runs.</li>
+      </ol>
+    </details>
+    <div id="chk-weekly"></div>
+  </section>
+  <section class="panel" data-tab="monthly" data-label="Monthly">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Enter the date and crew. In <b>Programs and data</b>, note any difference between this month's budget and actual use.</li>
+        <li>Use <b>Hardware</b> to track which inspections were done. Record catch-can results in Water Audits and open a Repairs log entry for parts work.</li>
+        <li>Check the progress count, then choose <b>Complete run &amp; save</b>. Unchecked tasks stay incomplete in the saved count.</li>
+      </ol>
+    </details>
+    <div id="chk-monthly"></div>
+  </section>
+  <section class="panel" data-tab="startup" data-label="Spring start-up">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Enter the start-up date and crew. Use the first section to record the pre-season checks, including the backflow certificate in Records → Site documents.</li>
+        <li>As each zone is checked, note its number and any issue beside the step. Record measured flow in Water Audits for comparison later in the season.</li>
+        <li>Note unresolved issues at sign-off. Choose <b>Complete run &amp; save</b> to keep the start-up summary in Completed runs.</li>
+      </ol>
+    </details>
+    <div id="chk-startup"></div>
+  </section>
+  <section class="panel" data-tab="winterize" data-label="Fall winterization">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Use <b>Records and shutdown</b> to track the final meter read and controller backup. Record the actual reading in Water Audits.</li>
+        <li>Use step notes to record what trained personnel completed, what was removed for storage and what is still pending. Leave unverified work unchecked.</li>
+        <li>List next-season repairs in the Repairs log. Export the run CSV for a step-by-step handoff before saving the summary to Completed runs.</li>
+      </ol>
+    </details>
+    <div id="chk-winterize"></div>
+  </section>
 
   <section class="panel" data-tab="runs" data-label="Completed runs">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Filter by checklist name or technician to find a saved irrigation run. Compare its steps done with its total, then read the notes for follow-up.</li>
+        <li>If a run is missing, return to its checklist and check whether it is still in progress. Finished water audits are in Water Audits → Audit history instead.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">Checklist runs saved with <b>Complete run &amp; save</b> on the Game-day, Weekly, Monthly, Spring start-up and Fall winterization tabs. Each row keeps the date, who ran it, how much was done and any step notes. Water audit runs are saved on <a href="water-audit.html#history">Water Audits → Audit history</a>, and physical repairs on <a href="records.html#repairs">Records → Repairs log</a>.</div></div>
     <div class="card" id="runs"></div>
   </section>
 
   <section class="panel" data-tab="trouble" data-label="Quick troubleshooting">
+    <details class="quick-tutorial noprint"><summary>Quick Tutorial</summary>
+      <ol>
+        <li>Find the closest symptom in the left column. Read <b>Check first</b> before using <b>Then</b> to narrow down what needs attention.</li>
+        <li>This is a reference, not a work order. Consult the equipment manual in Site documents and log any physical repair in Records → Repairs log.</li>
+      </ol>
+    </details>
     <div class="card"><div class="info">
       General irrigation troubleshooting prompts, written as a starting point for the crew. They are <b>not</b> manufacturer procedures; follow the Hunter ACC2 / ICV / ICD manuals (<a href="records.html#docs">Records → Site documents</a>) and the stadium’s safety and lock-out rules for anything beyond a visual check.
     </div>

@@ -27,6 +27,7 @@ Real sports turf is often a blend. On **Programming → Turf blends & Kc** a fie
 
 ## Using it
 
+- **Quick Tutorial** is at the top right of the active tab, including Home and the Agronomics placeholder. Select it to show or hide instructions for that screen without leaving your work. Tutorials are omitted from printed sheets and PDFs.
 - Static site, no build step and no server code. Open `index.html`, or publish the repo root with GitHub Pages (`.nojekyll` is included).
 - The Records & Site Data page loads the GeoJSON over HTTP (and the Irrigation page does to build its equipment register); for local use, serve the repository (for example `python3 -m http.server`) rather than opening it as a `file://` URL. Its diagram is a relative location view, not a surveyed basemap.
 - The source documents and maps are downloadable by anyone who can access the published site; read-only does not make them private.
