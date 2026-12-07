@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Irrigation – Wichita Wind Surge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/css/portal.css">
+<style>@page{size:letter landscape;margin:.5in}</style>
+</head>
+<body>
+<header id="siteHeader"></header>
+<main>
+  <div id="draft"></div>
+  <div class="btns noprint">
+    <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
+    <button type="button" class="b g" data-print="all">Print all tabs</button>
+  </div>
+  <div id="tabs"></div>
+
+  <section class="panel" data-tab="equipment" data-label="Equipment register">
+    <div class="card"><div class="info">
+      List the irrigation equipment on site: controllers, weather station, rain and flow sensors, master valve, backflow preventer, pumps, water meter and moisture sensors. Add a service date and the next due date and the table flags anything overdue.
+      <div class="na"><b>Nothing is on file yet.</b> The controller brand and model (WeatherTRAK, Baseline or other), valve and head counts and pump details are <span class="nv">Need Verified</span> on site.</div>
+    </div></div>
+    <div class="card" id="equipment"></div>
+  </section>
+
+  <section class="panel" data-tab="gameday" data-label="Game-day"><div id="chk-gameday"></div></section>
+  <section class="panel" data-tab="weekly" data-label="Weekly"><div id="chk-weekly"></div></section>
+  <section class="panel" data-tab="monthly" data-label="Monthly"><div id="chk-monthly"></div></section>
+  <section class="panel" data-tab="startup" data-label="Spring start-up"><div id="chk-startup"></div></section>
+  <section class="panel" data-tab="winterize" data-label="Fall winterization"><div id="chk-winterize"></div></section>
+
+  <section class="panel" data-tab="trouble" data-label="Quick troubleshooting">
+    <div class="card"><div class="info">
+      General irrigation troubleshooting prompts, written as a starting point for the crew. They are <b>not</b> manufacturer procedures; follow the controller and equipment manuals, and the stadium’s safety and lock-out rules, for anything beyond a visual check.
+    </div>
+    <div class="tablewrap" style="padding:0 14px 12px"><table class="st">
+      <tr><th>Symptom</th><th>Check first</th><th>Then</th></tr>
+      <tr><td><b>Zone does not come on</b></td><td>Controller status: rain-off, paused program, alarm, or a program with no start time or zero run time.</td><td>Manual-start the station. If it still does not run, check the field wiring and solenoid, then the valve and its water supply.</td></tr>
+      <tr><td><b>Zone will not shut off</b></td><td>Is the station still commanded on, or stuck in a manual run?</td><td>Look for debris or a damaged diaphragm in the valve, and for a master valve that is not closing.</td></tr>
+      <tr><td><b>Low pressure or weak, short throw</b></td><td>Other zones or hand-watering running at the same time; pump or supply status; closed isolation valve.</td><td>Compare measured flow with the expected flow on the zone sheet; look for a break or a stuck-open valve elsewhere.</td></tr>
+      <tr><td><b>Geyser or sunken head</b></td><td>Mark the head and make a note of its location.</td><td>Shut off the zone, then repair. Log it in Records → Maintenance log.</td></tr>
+      <tr><td><b>Dry spot or footprinting</b></td><td>Take a moisture reading and a probe or cup-cutter check, and compare with a healthy spot.</td><td>Check head coverage, nozzles, and alignment; run a catch-can test (Water Audits → Distribution uniformity).</td></tr>
+      <tr><td><b>Wet spot or soft area</b></td><td>Run history, rain, and recent hand-watering.</td><td>Look for a leaking valve, a broken lateral or a head that does not close.</td></tr>
+      <tr><td><b>Water use is higher than the budget</b></td><td>Compare the meter with run times and weather (Water Audits → Budget vs actual).</td><td>Run a flow check (Water Audits → Flow check) and look for leaks or a station that runs too long.</td></tr>
+      <tr><td><b>Controller offline or no weather data</b></td><td>Power, network or cellular connection, and the controller’s date and time.</td><td>Contact the controller vendor. Until it is back, record the ET from another source (ET Data) and check the field by hand.</td></tr>
+    </table></div></div>
+  </section>
+</main>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/checklists.js"></script>
+<script>
+(function () {
+  const W = WWS, C = W.C;
+  W.shell('irrigation', 'Irrigation – Maintenance & Reference', 'Equipment register · game-day, weekly, monthly, start-up and winterization checklists');
+  document.querySelector('#draft').innerHTML = W.draftBanner();
+
+  const today = C.todayIso();
+  W.dataTable(document.querySelector('#equipment'), {
+    key: 'irr.equipment', title: 'Equipment register', csvName: 'equipment-register', pageSize: 200,
+    sort: { key: 'item', dir: 'asc' },
+    columns: [
+      { key: 'item', label: 'Item / ID', type: 'text' },
+      { key: 'type', label: 'Type', type: 'select', options: ['Controller', 'Weather station', 'Rain sensor', 'Flow sensor', 'Master valve', 'Pump station', 'Backflow preventer', 'Water meter', 'Moisture sensor', 'Zone valve', 'Valve box', 'Quick coupler', 'Other'] },
+      { key: 'location', label: 'Location', type: 'text' },
+      { key: 'make', label: 'Make / model', type: 'text' },
+      { key: 'serial', label: 'Serial / tag', type: 'text' },
+      { key: 'installed', label: 'Installed', type: 'date' },
+      { key: 'serviced', label: 'Last service', type: 'date' },
+      { key: 'due', label: 'Next due', type: 'date' },
+      { key: 'status', label: 'Due status', calc: (r) => {
+        const d = C.normalizeDate(r.due);
+        if (!d) return '';
+        const n = C.daysBetween(today, d);
+        return n < 0 ? { v: 'Overdue', text: 'Overdue ' + (-n) + ' d', cls: 'bad' } : n <= 30 ? { v: 'Due soon', text: 'Due in ' + n + ' d', cls: 'mid' } : { v: 'OK', cls: 'good' };
+      } },
+      { key: 'condition', label: 'Condition', type: 'select', options: ['Good', 'Needs attention', 'Out of service', 'Unknown'] },
+      { key: 'notes', label: 'Notes', type: 'note' }
+    ],
+    defaults: () => ({ condition: 'Unknown' })
+  });
+
+  (window.WWS_CHECKLISTS || []).forEach((c) => W.checklist(document.querySelector('#chk-' + c.id), c));
+  W.initTabs();
+})();
+</script>
+</body>
+</html>

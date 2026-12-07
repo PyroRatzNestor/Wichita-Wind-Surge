@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turf Moisture – Wichita Wind Surge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/css/portal.css">
+<style>@page{size:letter landscape;margin:.5in}</style>
+</head>
+<body>
+<header id="siteHeader"></header>
+<main>
+  <div id="draft"></div>
+  <div class="btns noprint">
+    <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
+    <button type="button" class="b g" data-print="all">Print all tabs</button>
+  </div>
+  <div id="tabs"></div>
+
+  <section class="panel" data-tab="log" data-label="Moisture log">
+    <div class="card"><div class="info">
+      Record soil-moisture readings at the same sample points and depth each time so they can be compared over time. Enter up to three readings per spot as <b>volumetric water content (VWC %)</b>; the table averages them and compares the average with the area’s target range from the <b>Targets</b> tab. Qualitative checks (probe, feel, visual stress) can be recorded in the observation and notes columns.
+      <div class="added">USGA’s site-specific scheduling article says to track soil-moisture readings over time, learn how the turf looks and performs at different moisture levels, and build irrigation thresholds from that. A threshold can differ between locations and change over a season, so the targets here are blank until you set them.
+        <div class="src">Source: USGA Green Section Record, “Site-Specific Irrigation Scheduling”.</div></div>
+    </div></div>
+    <div class="card" id="log"></div>
+  </section>
+
+  <section class="panel" data-tab="targets" data-label="Targets">
+    <div class="card"><div class="info">
+      Set a <b>lower limit</b> (irrigate below this) and an <b>upper limit</b> (stop above this) for each field area, the same idea as the soil-moisture limits in Baseline programs. Nothing here is pre-filled: the right numbers depend on the soil, sensor and turf. See “Setting your limits” below.
+      <div class="na"><b>No targets on file.</b> Until you enter limits, readings show “No target set”.</div>
+    </div></div>
+    <div class="card" id="targets"></div>
+    <div class="card"><h2>Setting your limits <span>Baseline-style, general practice</span></h2><div class="body">
+      <ol>
+        <li>Pick the sample depth and spots (for example the root-zone depth on the Programming zone sheet) and keep them the same every time.</li>
+        <li><b>Upper limit:</b> irrigate or wait for rain until the area is well wetted and has drained, then take readings. That is about as wet as the area should be.</li>
+        <li><b>Lower limit:</b> let the area dry down while checking it daily. Write down the reading when the turf first shows stress (wilt, footprinting, blue-grey colour). Set the lower limit above that value, at the point of maximum allowable depletion, just before stress. The Baseline manual defines the lower limit the same way.</li>
+        <li>Repeat in each area type (infield, outfield, berm, bullpens) and at different times of year; compare with the ET schedule and adjust.</li>
+        <li><span class="nv">Need Verified:</span> sensor type and calibration, sample depth and the final limits, confirmed by the turf manager.</li>
+      </ol>
+      <div class="src">Sources: Baseline Systems BaseStation 3200 owner’s manual (lower and upper soil-moisture limits and calibration); USGA Green Section Record, “Site-Specific Irrigation Scheduling”. Steps 1–4 are general practice, not a manufacturer procedure.</div>
+    </div></div>
+  </section>
+
+  <section class="panel" data-tab="trends" data-label="Trends &amp; summary">
+    <div class="card"><div class="info">One line per area: the daily average of your VWC readings, with the target range shaded green when limits are set.</div>
+      <div class="grid tight"><label class="f">Area<select id="tArea"></select></label></div>
+      <div class="body"><div class="kpis" id="tKpi"></div><div id="tChart"></div>
+        <div class="legend"><i style="background:#2563eb"></i>daily average VWC %<i style="background:#86efac"></i>target range</div></div></div>
+    <div class="card"><h2>All areas <span>latest and overall</span></h2><div class="body"><div class="tablewrap"><table class="st" id="tAll"></table></div></div></div>
+  </section>
+</main>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+(function () {
+  const W = WWS, C = W.C, num = C.num, fmt = W.fmt, esc = W.esc;
+  const $ = (s) => document.querySelector(s);
+  const today = C.todayIso();
+  W.shell('moisture', 'Turf Moisture Test Logs', 'Readings · targets · trends by field area');
+  $('#draft').innerHTML = W.draftBanner();
+
+  const key = (s) => String(s || '').trim().toLowerCase();
+  const rowAvg = (r) => { const s = C.stats([r.r1, r.r2, r.r3]); return s ? s.mean : null; };
+  const targetFor = (area) => W.store.get('moist.targets', []).find((t) => key(t.area) && key(t.area) === key(area)) || null;
+
+  const log = W.dataTable($('#log'), {
+    key: 'moist.log', title: 'Moisture readings', csvName: 'turf-moisture-log', pageSize: 100,
+    sort: { key: 'date', dir: 'desc' },
+    context: () => ({ targets: W.store.get('moist.targets', []) }),
+    defaults: () => ({ date: today, method: 'VWC probe' }),
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'time', label: 'Time', type: 'time' },
+      { key: 'area', label: 'Field area', type: 'text', suggest: W.areas },
+      { key: 'loc', label: 'Sample point', type: 'text', title: 'e.g. 2nd base, deep CF, berm top' },
+      { key: 'depth', label: 'Depth (in)', type: 'number' },
+      { key: 'r1', label: 'Reading 1 (VWC %)', type: 'number' },
+      { key: 'r2', label: 'Reading 2 (VWC %)', type: 'number' },
+      { key: 'r3', label: 'Reading 3 (VWC %)', type: 'number' },
+      { key: 'avg', label: 'Average (VWC %)', dec: 1, calc: (r) => rowAvg(r) },
+      { key: 'status', label: 'Vs target', calc: (r, c) => {
+        const a = rowAvg(r);
+        if (a === null) return '';
+        const t = c.targets.find((x) => key(x.area) && key(x.area) === key(r.area));
+        const s = C.targetStatus(a, t ? t.lower : null, t ? t.upper : null);
+        return { v: s, cls: s === 'In range' ? 'good' : s === 'No target set' ? '' : 'bad' };
+      } },
+      { key: 'method', label: 'Method', type: 'select', options: ['VWC probe', 'In-ground sensor', 'Soil probe / feel', 'Visual only', 'Other'] },
+      { key: 'obs', label: 'Observation', type: 'select', options: ['Normal', 'Dry spot', 'Wet spot', 'Wilt / stress', 'Footprinting', 'Compaction', 'Other'] },
+      { key: 'tech', label: 'Tech', type: 'text' },
+      { key: 'notes', label: 'Notes', type: 'note' }
+    ],
+    onChange: () => renderTrends()
+  });
+
+  W.dataTable($('#targets'), {
+    key: 'moist.targets', title: 'Target ranges by area', csvName: 'moisture-targets', pageSize: 100,
+    sort: { key: 'area', dir: 'asc' },
+    columns: [
+      { key: 'area', label: 'Field area', type: 'text', suggest: W.areas },
+      { key: 'lower', label: 'Lower limit (VWC %)', type: 'number', title: 'Irrigate below this' },
+      { key: 'upper', label: 'Upper limit (VWC %)', type: 'number', title: 'Stop above this' },
+      { key: 'depth', label: 'Sample depth (in)', type: 'number' },
+      { key: 'sensor', label: 'Sensor / meter', type: 'text' },
+      { key: 'set', label: 'Date set', type: 'date' },
+      { key: 'chk', label: 'Check', calc: (r) => (num(r.lower) !== null && num(r.upper) !== null && num(r.lower) >= num(r.upper) ? { v: 'Lower ≥ upper', cls: 'bad' } : '') },
+      { key: 'notes', label: 'How the limits were set', type: 'note' }
+    ],
+    onChange: () => { log.render(); renderTrends(); }
+  });
+
+  /* ---------- trends ---------- */
+  const sel = $('#tArea');
+  function fillAreas() {
+    const cur = sel.value;
+    const list = W.unique(W.store.get('moist.log', []).map((r) => String(r.area || '').trim()).concat(W.store.get('moist.targets', []).map((t) => String(t.area || '').trim())));
+    sel.innerHTML = list.length ? list.map((a) => '<option>' + esc(a) + '</option>').join('') : '<option value="">(no areas yet)</option>';
+    if (list.includes(cur)) sel.value = cur;
+  }
+  function areaSeries(area) {
+    const by = {};
+    W.store.get('moist.log', []).forEach((r) => {
+      const a = rowAvg(r), d = C.normalizeDate(r.date);
+      if (a === null || !d || key(r.area) !== key(area)) return;
+      (by[d] = by[d] || []).push(a);
+    });
+    return Object.keys(by).sort().map((d) => ({ date: d, avg: by[d].reduce((x, y) => x + y, 0) / by[d].length }));
+  }
+  function renderTrends() {
+    fillAreas();
+    const area = sel.value;
+    const series = areaSeries(area).slice(-60);
+    const t = targetFor(area);
+    const st = C.stats(series.map((s) => s.avg));
+    const k = (l, v) => '<div class="kpi"><b>' + (v === null || v === '' ? '—' : v) + '</b><span>' + l + '</span></div>';
+    $('#tKpi').innerHTML = k('Days with readings', st ? st.n : 0) + k('Latest (VWC %)', series.length ? fmt(series[series.length - 1].avg, 1) : null) + k('Average (VWC %)', st ? fmt(st.mean, 1) : null) +
+      k('Lowest', st ? fmt(st.min, 1) : null) + k('Highest', st ? fmt(st.max, 1) : null) + k('Lower / upper limit', t && (num(t.lower) !== null || num(t.upper) !== null) ? (num(t.lower) !== null ? fmt(num(t.lower), 1) : '—') + ' / ' + (num(t.upper) !== null ? fmt(num(t.upper), 1) : '—') : null);
+    const band = t && (num(t.lower) !== null || num(t.upper) !== null) ? { lo: num(t.lower), hi: num(t.upper) } : null;
+    $('#tChart').innerHTML = W.lineChart({ cats: series.map((s) => s.date), series: [{ name: 'Daily average', color: '#2563eb', values: series.map((s) => s.avg) }], band, label: 'Daily average VWC for ' + (area || 'area') });
+    const areas = W.unique(W.store.get('moist.log', []).map((r) => String(r.area || '').trim()));
+    $('#tAll').innerHTML = '<tr><th>Area</th><th>Days</th><th>Latest date</th><th>Latest avg (VWC %)</th><th>Status</th><th>Mean</th><th>Min</th><th>Max</th><th>Lower</th><th>Upper</th></tr>' +
+      (areas.length ? areas.map((a) => {
+        const s = areaSeries(a), x = C.stats(s.map((i) => i.avg)), tg = targetFor(a), last = s[s.length - 1];
+        const status = last ? C.targetStatus(last.avg, tg ? tg.lower : null, tg ? tg.upper : null) : '';
+        return '<tr><td>' + esc(a) + '</td><td>' + (x ? x.n : 0) + '</td><td>' + (last ? last.date : '—') + '</td><td>' + (last ? fmt(last.avg, 1) : '—') + '</td><td>' + (status ? '<span class="pill ' + (status === 'In range' ? 'good' : status === 'No target set' ? '' : 'bad') + '">' + esc(status) + '</span>' : '—') +
+          '</td><td>' + (x ? fmt(x.mean, 1) : '—') + '</td><td>' + (x ? fmt(x.min, 1) : '—') + '</td><td>' + (x ? fmt(x.max, 1) : '—') + '</td><td>' + (tg && num(tg.lower) !== null ? fmt(num(tg.lower), 1) : '—') + '</td><td>' + (tg && num(tg.upper) !== null ? fmt(num(tg.upper), 1) : '—') + '</td></tr>';
+      }).join('') : '<tr><td colspan="10" class="muted">No readings logged yet.</td></tr>');
+  }
+  sel.addEventListener('change', renderTrends);
+  renderTrends();
+  W.initTabs();
+})();
+</script>
+</body>
+</html>

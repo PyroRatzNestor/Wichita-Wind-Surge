@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference – Wichita Wind Surge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/css/portal.css">
+<style>@page{size:letter landscape;margin:.5in}</style>
+</head>
+<body>
+<header id="siteHeader"></header>
+<main>
+  <div id="draft"></div>
+  <div class="btns noprint">
+    <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
+    <button type="button" class="b g" data-print="all">Print all tabs</button>
+  </div>
+  <div id="tabs"></div>
+
+  <section class="panel" data-tab="formulas" data-label="Formulas">
+    <div class="card"><div class="info">
+      The formulas behind the calculators and tables in this portal, each with a worked example. Example numbers are <b>illustrative only</b>; they are not measurements from the ballpark.
+    </div>
+    <div class="tablewrap" style="padding:0 14px 12px"><table class="st">
+      <tr><th>What</th><th>Formula</th><th>Worked example</th></tr>
+      <tr><td><b>Crop ET (ETc)</b></td><td>ETc = ET0 × Kc</td><td>0.25 in/day × 0.75 = 0.19 in/day</td></tr>
+      <tr><td><b>Gross water needed</b></td><td>Gross = net ÷ system efficiency</td><td>0.1875 in ÷ 0.80 = 0.23 in</td></tr>
+      <tr><td><b>Precipitation rate</b></td><td>PR (in/hr) = 96.25 × GPM ÷ area (ft²)</td><td>96.25 × 10 GPM ÷ 1,000 ft² = 0.96 in/hr</td></tr>
+      <tr><td><b>Run time</b></td><td>Minutes = gross (in) ÷ PR (in/hr) × 60</td><td>0.234 ÷ 0.9625 × 60 = 14.6 min</td></tr>
+      <tr><td><b>Gallons for a depth</b></td><td>Gallons = inches × area (ft²) × 0.6234</td><td>1 in × 1,000 ft² × 0.6234 = 623 gal</td></tr>
+      <tr><td><b>Available water</b></td><td>AW (in) = AWHC (in/ft) ÷ 12 × root depth (in)</td><td>1.0 in/ft ÷ 12 × 6 in = 0.50 in</td></tr>
+      <tr><td><b>Allowed depletion</b></td><td>= AW × MAD %</td><td>0.50 in × 50% = 0.25 in</td></tr>
+      <tr><td><b>Days between irrigations</b></td><td>= allowed depletion ÷ daily ETc</td><td>0.25 ÷ 0.19 ≈ 1.3 days</td></tr>
+      <tr><td><b>Blend Kc</b></td><td>Σ (species Kc × species %) ÷ Σ %</td><td>70% bluegrass at 0.75 + 30% ryegrass at 0.80 → 0.765</td></tr>
+      <tr><td><b>Effective rain</b></td><td>= rain × effective %</td><td>0.40 in × 100% = 0.40 in (the portal assumes 100% unless you change it)</td></tr>
+      <tr><td><b>DU (low quarter)</b></td><td>= average of lowest ¼ of cans ÷ average of all cans × 100</td><td>Lowest-quarter average 0.30 in, all-can average 0.40 in → 75%</td></tr>
+      <tr><td><b>Max cycle (planning estimate)</b></td><td>= infiltration rate ÷ PR × 60</td><td>0.30 ÷ 0.96 × 60 ≈ 19 min</td></tr>
+      <tr><td><b>Flow deviation</b></td><td>= (measured − expected) ÷ expected × 100</td><td>(55 − 48) ÷ 48 = +15%</td></tr>
+      <tr><td><b>Units</b></td><td>1 in = 25.4 mm · 1 acre-inch = 27,154 gal · 1 ft³ = 7.48 gal</td><td>ET0 of 5 mm = 0.20 in</td></tr>
+    </table></div>
+    <div class="info"><b>Where the numbers come from:</b> precipitation rate, gallons per inch and unit conversions are standard irrigation arithmetic. The max-cycle formula and the 100% effective-rain default are planning rules of thumb, not manufacturer settings (<span class="nv">Need Verified</span>). 50% MAD and the 30-minute default between cycles come from the HydroPoint WeatherTRAK Smart Yard manual.</div>
+    </div>
+  </section>
+
+  <section class="panel" data-tab="glossary" data-label="Glossary">
+    <div class="card"><div class="tablewrap" style="padding:10px 14px"><table class="st">
+      <tr><th>Term</th><th>Meaning</th></tr>
+      <tr><td><b>ET0 (reference ET)</b></td><td>Water that a standard, well-watered reference grass would lose to evaporation and plant use each day, from weather.</td></tr>
+      <tr><td><b>ETc (crop ET)</b></td><td>ET0 adjusted for the actual turf: ETc = ET0 × Kc.</td></tr>
+      <tr><td><b>Kc (crop coefficient)</b></td><td>Factor for the turf’s water use compared with the reference grass. Differs by species, season and management. For a blend, the percentage-weighted average.</td></tr>
+      <tr><td><b>Turf blend</b></td><td>A seed or sod mix of species, for example Kentucky bluegrass and perennial ryegrass. Warm-season (bermudagrass, zoysiagrass) and cool-season grasses can also be combined, such as a cool-season overseed.</td></tr>
+      <tr><td><b>AWHC</b></td><td>Available water holding capacity: how much plant-available water a soil holds, in inches of water per foot of soil.</td></tr>
+      <tr><td><b>Field capacity</b></td><td>The wettest the soil stays once extra water has drained away.</td></tr>
+      <tr><td><b>Wilting point</b></td><td>Soil moisture so low that the plant cannot take up more water.</td></tr>
+      <tr><td><b>MAD</b></td><td>Management allowed depletion: the share of available water the turf may use before irrigation. WeatherTRAK usually uses 50%.</td></tr>
+      <tr><td><b>Soil depletion</b></td><td>The amount of water removed from the root zone since it was last full. ET increases it; rain and irrigation reduce it.</td></tr>
+      <tr><td><b>VWC</b></td><td>Volumetric water content: the share of the soil volume that is water, in %. What most soil-moisture meters and in-ground sensors report.</td></tr>
+      <tr><td><b>DU</b></td><td>Distribution uniformity: how evenly a zone applies water. Low DU means wet and dry spots in the same zone.</td></tr>
+      <tr><td><b>Precipitation rate</b></td><td>Depth of water a zone applies per hour, in inches per hour.</td></tr>
+      <tr><td><b>Efficiency</b></td><td>Share of the applied water that reaches the root zone, allowing for wind, evaporation and uneven coverage.</td></tr>
+      <tr><td><b>Cycle and soak</b></td><td>Splitting a run into shorter cycles with a soak period so water soaks in instead of running off.</td></tr>
+      <tr><td><b>Infiltration rate</b></td><td>How fast the soil absorbs water, in inches per hour.</td></tr>
+      <tr><td><b>Water window</b></td><td>The times irrigation is allowed to run, set around play, practice, events and maintenance.</td></tr>
+      <tr><td><b>POC</b></td><td>Point of connection: where the irrigation system connects to the water supply; usually where the meter is.</td></tr>
+      <tr><td><b>Master valve</b></td><td>A valve at the supply that opens only while a zone is running, so a break downstream does not run continuously.</td></tr>
+      <tr><td><b>Flow sensor</b></td><td>Measures the flow in the mainline so a controller can compare it with the expected flow and alarm on leaks or breaks.</td></tr>
+      <tr><td><b>Seasonal adjust / water budget</b></td><td>A percentage that scales all run times up or down, or a target volume per month. Exact behaviour depends on the controller (<span class="nv">Need Verified</span>).</td></tr>
+    </table></div></div>
+  </section>
+
+  <section class="panel" data-tab="contacts" data-label="Contacts">
+    <div class="card"><div class="info">Keep the people and companies the crew may need to call. This stays in this browser only; <b>do not store passwords or access codes here</b>.</div></div>
+    <div class="card" id="contacts"></div>
+  </section>
+
+  <section class="panel" data-tab="links" data-label="Links &amp; sources">
+    <div class="card"><div class="info"><b>Weather and ET</b>
+      <ul>
+        <li><a href="https://www.weather.gov/ict/" target="_blank" rel="noopener noreferrer">National Weather Service, Wichita</a> (forecasts, radar, rainfall).</li>
+        <li><a href="https://mesonet.k-state.edu/agriculture/et/" target="_blank" rel="noopener noreferrer">Kansas Mesonet: Evapotranspiration</a> (Kansas State University; station-based ET data you can compare with the ET Data page).</li>
+        <li><a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo documentation</a> and <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">terms</a> (the free API is for non-commercial use).</li>
+      </ul>
+      <b>Controllers</b>
+      <ul>
+        <li><a href="https://www.manualslib.com/manual/2193561/Hydropoint-Weathertrak-Smart-Yard.html" target="_blank" rel="noopener noreferrer">HydroPoint WeatherTRAK Smart Yard owner’s manual</a>.</li>
+        <li><a href="https://hydropoint.my.site.com/s/article/Programming-the-WeatherTRAK-ET-Pro2-in-Automated-by-WeatherTRAK-Mode" target="_blank" rel="noopener noreferrer">Programming the WeatherTRAK ET Pro2 in Automated mode</a>.</li>
+        <li><a href="https://www.manualshelf.com/manual/baseline-systems/basestation-3200/owner-s-manual-english.html" target="_blank" rel="noopener noreferrer">Baseline BaseStation 3200 owner’s manual</a>.</li>
+        <li><a href="https://www.rainbird.com/sites/default/files/media/documents/2024-08/golf_central_control_brochure_8_0.pdf" target="_blank" rel="noopener noreferrer">Rain Bird golf central control brochure</a>.</li>
+      </ul>
+      <b>Turf and water management</b>
+      <ul>
+        <li><a href="https://www.usga.org/content/usga/home-page/course-care/green-section-record/63/issue-09/site-specific-irrigation-scheduling.html" target="_blank" rel="noopener noreferrer">USGA Green Section Record: Site-Specific Irrigation Scheduling</a>.</li>
+        <li><a href="https://maweb.org/sports-turf-irrigation/" target="_blank" rel="noopener noreferrer">MAWEB: Sports Turf Irrigation Tips</a> (Kc ranges and DU targets for sports turf).</li>
+      </ul>
+      <div class="warn"><b>About these sources:</b> the controller documents above are public manuals for specific products and may differ from the models installed at the ballpark. This portal is a first draft; every value still needs to be checked against the real equipment, the turf manager’s knowledge and local rules.</div>
+    </div></div>
+  </section>
+</main>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+(function () {
+  const W = WWS;
+  W.shell('reference', 'Reference', 'Formulas · glossary · contacts · links');
+  document.querySelector('#draft').innerHTML = W.draftBanner();
+  W.dataTable(document.querySelector('#contacts'), {
+    key: 'ref.contacts', title: 'Contacts', csvName: 'contacts', pageSize: 100,
+    sort: { key: 'role', dir: 'asc' },
+    columns: [
+      { key: 'role', label: 'Role / use', type: 'text', suggest: () => ['Head groundskeeper', 'Irrigation vendor', 'WeatherTRAK / controller support', 'Baseline support', 'Water utility', 'Backflow tester', 'Stadium operations', 'Emergency'] },
+      { key: 'name', label: 'Name', type: 'text' },
+      { key: 'company', label: 'Company', type: 'text' },
+      { key: 'phone', label: 'Phone', type: 'text' },
+      { key: 'email', label: 'Email', type: 'text' },
+      { key: 'notes', label: 'Notes', type: 'note' }
+    ]
+  });
+  W.initTabs();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ET Data – Wichita Wind Surge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/css/portal.css">
+<style>@page{size:letter landscape;margin:.5in}</style>
+</head>
+<body>
+<header id="siteHeader"></header>
+<main>
+  <div id="draft"></div>
+  <div class="btns noprint">
+    <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
+    <button type="button" class="b g" data-print="all">Print all tabs</button>
+  </div>
+  <div id="tabs"></div>
+
+  <section class="panel" data-tab="daily" data-label="Daily ET data">
+    <div class="card"><h2>Get ET data <span>history · recent · forecast</span></h2><div class="body">
+      <div class="info" style="padding-left:0;padding-right:0">
+        Daily reference ET (ET0) and rain for the ballpark. Load it from <b>Open-Meteo</b> (a free modeled-weather service), or add and import your own numbers from the controller’s or an on-site weather station’s ET report. Rows you type or import are never overwritten by a fetch. ET values are in <b>inches</b>.
+        <div class="warn"><b>Check before relying on this:</b> Open-Meteo’s free service is <b>for non-commercial use only</b> (under 10,000 calls a day). A professional ball club should confirm whether its terms allow this use or take a commercial plan. Its history comes from the ERA5 reanalysis (about 25 km grid, roughly 5 days behind), so it is <b>modeled</b>, not measured at the stadium. Compare it with the WeatherTRAK / on-site station ET before changing programs. Only the stadium’s latitude and longitude are sent.</div>
+      </div>
+      <div class="grid tight">
+        <label class="f">Latitude<input type="number" step="any" id="lat"></label>
+        <label class="f">Longitude<input type="number" step="any" id="lon"></label>
+        <label class="f">Historical start<input type="date" id="hStart"></label>
+        <label class="f">Historical end<input type="date" id="hEnd"></label>
+      </div>
+      <div class="btns noprint">
+        <button type="button" class="b go" id="fetchRecent">Fetch last 14 days + 16-day forecast</button>
+        <button type="button" class="b" id="fetchHist">Fetch historical range</button>
+      </div>
+      <div class="msg" id="fetchMsg"></div>
+    </div></div>
+    <div class="card" id="daily"></div>
+  </section>
+
+  <section class="panel" data-tab="summary" data-label="Historical summary">
+    <div class="card"><h2>Historical ET <span>monthly totals · climatology</span></h2><div class="body">
+      <div class="grid tight">
+        <label class="f">Apply Kc of<select id="kcPick"></select></label>
+        <label class="f">Crop coefficient Kc<input type="number" step="any" id="kcVal"></label>
+      </div>
+      <div class="muted">Crop ET (ETc) = ET0 × Kc. Pick a turf blend from Programming, or type a Kc.</div>
+      <div class="tablewrap"><table class="st" id="monthly"></table></div>
+    </div></div>
+    <div class="card"><h2>Average monthly ET0 by calendar month <span>all years in the table</span></h2><div class="body" id="climo"></div></div>
+    <div class="card"><h2>Last 30 days and forecast <span>daily ET0 (in)</span></h2><div class="body"><div id="recentChart"></div>
+      <div class="legend"><i style="background:#2f7d32"></i>observed / model history<i style="background:#2563eb"></i>forecast</div></div></div>
+  </section>
+
+  <section class="panel" data-tab="predict" data-label="Predictive schedule">
+    <div class="card"><div class="info">
+      A simplified <b>soil-depletion model</b> in the spirit of WeatherTRAK’s: each day the root zone loses water to crop ET (ET0 × Kc) and gains effective rain. When depletion reaches the allowed amount (MAD), a refill irrigation is scheduled. Days use the forecast where you have it, observed data otherwise, and the <b>average of past years for that date</b> (±7 days) when neither exists. Future rain is assumed to be zero unless forecast.
+      <div class="warn"><b>Planning aid only.</b> This does not control the irrigation system. Compare it with the schedule the WeatherTRAK or Baseline controller actually produces, and always treat field checks (moisture readings, probe, visual stress) as the final say. Efficiency, precipitation rate, root depth and MAD must come from the Programming sheet and are <span class="nv">Need Verified</span>.</div>
+    </div>
+    <div class="grid">
+      <label class="f">Load from zone<select id="pz"></select></label>
+      <label class="f">Start date<input type="date" id="pStart"></label>
+      <label class="f">Days to project (1–60)<input type="number" min="1" max="60" id="pDays" value="16"></label>
+      <label class="f">Crop coefficient Kc<input type="number" step="any" id="pKc"></label>
+      <label class="f">Root depth (in)<input type="number" step="any" id="pRoot"></label>
+      <label class="f">AWHC (in/ft)<input type="number" step="any" id="pAwhc"></label>
+      <label class="f">MAD (%)<input type="number" step="any" id="pMad" value="50"></label>
+      <label class="f">Starting depletion (% of available water)<input type="number" step="any" id="pStartDep" value="0"></label>
+      <label class="f">System efficiency (%)<input type="number" step="any" id="pEff"></label>
+      <label class="f">Precipitation rate (in/hr)<input type="number" step="any" id="pPr"></label>
+      <label class="f">Zone / area (ft²)<input type="number" step="any" id="pArea"></label>
+      <label class="f">Effective rain (%)<input type="number" step="any" id="pRainEff" value="100"></label>
+    </div></div>
+    <div class="card"><h2>Projected irrigation</h2><div class="body">
+      <div class="kpis" id="pKpi"></div>
+      <div id="pChart"></div>
+      <div class="legend"><i style="background:#b91c1c"></i>depletion after irrigation (in)<i style="background:#86efac"></i>allowed depletion (MAD) band</div>
+      <div class="tablewrap"><table class="st" id="pTable"></table></div>
+    </div></div>
+  </section>
+</main>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+(function () {
+  const W = WWS, C = W.C, num = C.num, fmt = W.fmt, esc = W.esc;
+  const $ = (s) => document.querySelector(s);
+  const today = C.todayIso();
+  W.shell('et', 'ET Data – Historical & Predictive', 'Daily ET0 · rain · soil-depletion schedule');
+  $('#draft').innerHTML = W.draftBanner();
+
+  const prof = W.profile.get();
+  $('#lat').value = prof.lat; $('#lon').value = prof.lon;
+  $('#hEnd').value = C.addDays(today, -6);
+  $('#hStart').value = C.addDays(today, -365);
+  ['lat', 'lon'].forEach((id) => $('#' + id).addEventListener('change', () => W.profile.set({ [id]: num($('#' + id).value) })));
+
+  const daily = W.dataTable($('#daily'), {
+    key: 'et.daily', title: 'Daily ET table', csvName: 'daily-et', pageSize: 60, upsertKey: 'date',
+    sort: { key: 'date', dir: 'desc' }, importDefaults: { source: 'CSV import' },
+    help: 'Import a CSV with columns <b>Date, ET0 (in), Rain (in)</b> (High/Low and Source optional). Dates may be YYYY-MM-DD or M/D/YYYY. Importing replaces rows with the same date.',
+    defaults: () => ({ date: today, source: 'Manual' }),
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'et0', label: 'ET0 (in)', type: 'number', step: '0.001', aliases: ['et0', 'eto', 'et', 'daily et', 'reference et'] },
+      { key: 'rain', label: 'Rain (in)', type: 'number', step: '0.01', aliases: ['rain', 'precip', 'precipitation'] },
+      { key: 'tmax', label: 'High (°F)', type: 'number', aliases: ['high', 'tmax', 'max temp'] },
+      { key: 'tmin', label: 'Low (°F)', type: 'number', aliases: ['low', 'tmin', 'min temp'] },
+      { key: 'source', label: 'Source', type: 'text', suggest: () => ['Manual', 'WeatherTRAK', 'On-site station', 'Open-Meteo', 'CSV import'] },
+      { key: 'kind', label: 'Type', calc: (r) => (r.date ? (r.date > today || C.isForecastRow(r) ? { v: 'Forecast', cls: 'mid' } : { v: 'Observed', cls: 'good' }) : '') }
+    ],
+    onChange: () => { renderSummary(); renderPredict(); }
+  });
+
+  /* ---------- fetch ---------- */
+  const msg = (t, err) => { const m = $('#fetchMsg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : ''); };
+  async function getRows(opts) {
+    const url = C.openMeteoUrl(Object.assign({ lat: $('#lat').value, lon: $('#lon').value, timezone: prof.tz }, opts));
+    let res;
+    try { res = await fetch(url); } catch (e) { throw new Error('Could not reach Open-Meteo (offline or blocked). You can still type or import ET data.'); }
+    if (!res.ok) {
+      let reason = '';
+      try { reason = (await res.json()).reason || ''; } catch (e) { /* no body */ }
+      throw new Error('Open-Meteo returned ' + res.status + (reason ? ': ' + reason : ''));
+    }
+    return C.parseOpenMeteoDaily(await res.json(), 'Open-Meteo', today);
+  }
+  const protect = (ex) => !/^open-meteo/i.test(ex.source || '');
+  async function run(btn, opts) {
+    btn.disabled = true;
+    msg('Fetching…');
+    try {
+      const rows = await getRows(opts);
+      if (!rows.length) { msg('Open-Meteo returned no ET values for that range.', true); return; }
+      const r = daily.upsert(rows, 'date', protect);
+      msg('Loaded ' + rows.length + ' days: ' + r.added + ' added, ' + r.updated + ' updated' + (r.kept ? ', ' + r.kept + ' kept (your own rows)' : '') + '.');
+    } catch (e) { msg(e.message, true); } finally { btn.disabled = false; }
+  }
+  $('#fetchRecent').addEventListener('click', (e) => run(e.target, { mode: 'forecast', pastDays: 14, forecastDays: 16 }));
+  $('#fetchHist').addEventListener('click', (e) => {
+    let s = C.normalizeDate($('#hStart').value);
+    let en = C.normalizeDate($('#hEnd').value);
+    const latest = C.addDays(today, -5);
+    if (!s || !en) { msg('Enter a valid start and end date.', true); return; }
+    if (en > latest) en = latest;
+    if (s > en) { msg('Start must be on or before the end date (history is available up to ' + latest + ').', true); return; }
+    if (C.daysBetween(s, en) > 3660) { msg('Please fetch at most 10 years at a time.', true); return; }
+    run(e.target, { mode: 'archive', start: s, end: en });
+  });
+
+  /* ---------- summary ---------- */
+  function fillKcPick() {
+    const names = W.blendNames();
+    $('#kcPick').innerHTML = '<option value="">(type a Kc)</option>' + names.map((n) => '<option>' + esc(n) + '</option>').join('');
+  }
+  $('#kcPick').addEventListener('change', () => {
+    const n = $('#kcPick').value;
+    const b = C.findBlend(n, W.store.get('prog.blends', []));
+    const kc = b ? C.blendKc(C.blendComponents(b), W.kcTable()) : W.kcTable()[n.toLowerCase()];
+    $('#kcVal').value = kc === null || kc === undefined ? '' : Number(kc.toFixed(3));
+    renderSummary();
+  });
+  $('#kcVal').addEventListener('input', renderSummary);
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function renderSummary() {
+    const rows = daily.rows();
+    const kc = num($('#kcVal').value);
+    const mt = C.monthlyTotals(rows, kc);
+    $('#monthly').innerHTML = '<tr><th>Month</th><th>Days with ET</th><th>ET0 total (in)</th><th>Rain total (in)</th><th>Crop ET (in)' + (kc !== null ? ' @ Kc ' + kc : '') + '</th></tr>' +
+      (mt.length ? mt.slice().reverse().map((m) => '<tr><td>' + m.month + '</td><td>' + m.etDays + '/' + C.daysInMonth(+m.month.slice(0, 4), +m.month.slice(5)) + '</td><td>' + fmt(m.et0, 2) + '</td><td>' + fmt(m.rain, 2) + '</td><td>' + (m.etc === null ? '—' : fmt(m.etc, 2)) + '</td></tr>').join('') : '<tr><td colspan="5" class="muted">No data yet.</td></tr>');
+    const cl = C.climatologyByMonth(rows);
+    $('#climo').innerHTML = W.barChart(cl.map((c) => ({ label: MONTHS[c.month - 1], value: c.avgDaily * C.daysInMonth(2001, c.month) })), { unit: 'in / month', label: 'Average monthly ET0' }) +
+      '<div class="tablewrap"><table class="st"><tr><th>Month</th><th>Avg daily ET0 (in)</th><th>Avg monthly ET0 (in)</th><th>Years of data</th><th>Days of data</th></tr>' +
+      cl.map((c) => '<tr><td>' + MONTHS[c.month - 1] + '</td><td>' + fmt(c.avgDaily, 3) + '</td><td>' + fmt(c.avgDaily * C.daysInMonth(2001, c.month), 2) + '</td><td>' + c.years + '</td><td>' + c.days + '</td></tr>').join('') + '</table></div>' +
+      (cl.some((c) => c.years < 3) ? '<div class="warn">Some months have fewer than 3 years of data. Fetch a longer historical range for a steadier average.</div>' : '');
+    const by = {};
+    rows.forEach((r) => { if (r.date) by[r.date] = r; });
+    const items = [];
+    for (let i = -30; i <= 16; i++) {
+      const d = C.addDays(today, i);
+      if (by[d] && num(by[d].et0) !== null) items.push({ label: d.slice(5), value: num(by[d].et0), color: d > today || C.isForecastRow(by[d]) ? '#2563eb' : '#2f7d32' });
+    }
+    $('#recentChart').innerHTML = W.barChart(items, { unit: 'in/day', label: 'Daily ET0, last 30 days and forecast' });
+  }
+
+  /* ---------- predictive ---------- */
+  const pid = ['pKc', 'pRoot', 'pAwhc', 'pMad', 'pStartDep', 'pEff', 'pPr', 'pArea', 'pRainEff', 'pDays', 'pStart'];
+  $('#pStart').value = today;
+  function fillZones() {
+    $('#pz').innerHTML = '<option value="">(enter manually)</option>' + W.store.get('prog.zones', []).map((r, i) => '<option value="' + i + '">' + esc((r.zone || 'Zone ' + (i + 1)) + (r.area ? ' – ' + r.area : '')) + '</option>').join('');
+  }
+  $('#pz').addEventListener('change', (e) => {
+    const r = W.store.get('prog.zones', [])[e.target.value];
+    if (!r) return;
+    const d = C.zoneDerived(r, W.store.get('prog.blends', []), W.kcTable());
+    const set = (id, v) => { $('#' + id).value = v === null || v === undefined ? '' : v; };
+    set('pKc', d.kc === null ? '' : Number(d.kc.toFixed(3))); set('pRoot', r.root); set('pAwhc', r.awhc); set('pMad', r.mad === null || r.mad === undefined || r.mad === '' ? 50 : r.mad);
+    set('pEff', r.eff); set('pPr', r.pr); set('pArea', r.sqft);
+    renderPredict();
+  });
+  pid.forEach((id) => $('#' + id).addEventListener('input', renderPredict));
+  function renderPredict() {
+    const n = Math.min(60, Math.max(1, Math.round(num($('#pDays').value) || 16)));
+    const start = C.normalizeDate($('#pStart').value) || today;
+    const rows = C.projectEt(daily.rows(), start, n);
+    const aw = C.availableWater(num($('#pAwhc').value), num($('#pRoot').value));
+    const res = C.waterBalance(rows, {
+      kc: num($('#pKc').value), awIn: aw, madPct: num($('#pMad').value), startDepletionPct: num($('#pStartDep').value), rainEffPct: num($('#pRainEff').value),
+      efficiencyPct: num($('#pEff').value), precipRateInHr: num($('#pPr').value), areaSqFt: num($('#pArea').value)
+    });
+    const k = (l, v) => '<div class="kpi"><b>' + (v === null || v === '' ? '—' : v) + '</b><span>' + l + '</span></div>';
+    const need = [];
+    if (num($('#pKc').value) === null) need.push('Kc');
+    if (aw === null) need.push('root depth and AWHC');
+    if (num($('#pMad').value) === null) need.push('MAD');
+    $('#pKpi').innerHTML = k('Available water (in)', fmt(aw, 2)) + k('Allowed depletion (in)', fmt(res.madIn, 2)) + k('Irrigations in ' + n + ' days', res.madIn === null ? null : res.events.length) +
+      k('Net applied (in)', res.madIn === null ? null : fmt(res.totals.netIn, 2)) + k('Gross applied (in)', res.madIn === null || !(num($('#pEff').value) > 0) ? null : fmt(res.totals.grossIn, 2)) +
+      k('Run minutes (total)', res.totals.minutes ? fmt(res.totals.minutes, 0) : null) + k('Gallons (zone)', res.totals.gallons ? W.fmtInt(res.totals.gallons) : null);
+    const gaps = res.days.filter((d) => d.source === 'No data').length;
+    $('#pChart').innerHTML = (need.length ? '<div class="warn">Enter ' + need.join(', ') + ' (or load a zone) to see the schedule.</div>' : '') +
+      (gaps ? '<div class="warn">' + gaps + ' of ' + res.days.length + ' days have no ET data (no forecast, observed or past-year value within ±7 days), so they add no water use and the irrigation count is a minimum. Fetch more history above.</div>' : '') +
+      W.lineChart({ cats: res.days.map((d) => d.date), series: [{ name: 'Depletion', color: '#b91c1c', values: res.days.map((d) => d.depletion) }], band: res.madIn === null ? null : { lo: 0, hi: res.madIn }, label: 'Projected soil water depletion' });
+    $('#pTable').innerHTML = '<tr><th>Date</th><th>Data</th><th>ET0 (in)</th><th>Crop ET (in)</th><th>Eff. rain (in)</th><th>Depletion (in)</th><th>Irrigate: net (in)</th><th>Run (min)</th></tr>' +
+      res.days.map((d) => '<tr' + (d.irrigationNetIn > 0 ? ' style="background:#dbeafe"' : '') + '><td>' + d.date + '</td><td>' + esc(d.source) + '</td><td>' + fmt(d.et0, 3) + '</td><td>' + fmt(d.etc, 3) + '</td><td>' + fmt(d.rain, 2) + '</td><td>' + fmt(d.depletion, 2) + '</td><td>' + (d.irrigationNetIn > 0 ? fmt(d.irrigationNetIn, 2) : '') + '</td><td>' + (d.minutes ? fmt(d.minutes, 0) : '') + '</td></tr>').join('');
+  }
+
+  fillKcPick();
+  const zi = W.store.get('prog.zones', []);
+  if (zi.length) { const d = C.zoneDerived(zi[0], W.store.get('prog.blends', []), W.kcTable()); if (d.kc !== null) $('#kcVal').value = Number(d.kc.toFixed(3)); }
+  fillZones();
+  renderSummary();
+  renderPredict();
+  W.initTabs();
+})();
+</script>
+</body>
+</html>

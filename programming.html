@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programming – Wichita Wind Surge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/css/portal.css">
+<style>@page{size:letter landscape;margin:.5in}</style>
+</head>
+<body>
+<header id="siteHeader"></header>
+<main>
+  <div id="draft"></div>
+  <div class="btns noprint">
+    <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
+    <button type="button" class="b g" data-print="all">Print all tabs</button>
+  </div>
+  <div id="tabs"></div>
+
+  <section class="panel" data-tab="zones" data-label="Zone data sheet">
+    <div class="card"><div class="info">
+      <b>The zone data sheet drives the other pages.</b> Area, blend, precipitation rate, efficiency, root depth and MAD feed the ET projection, the water-budget estimate and the calculators. This is the same per-zone information a WeatherTRAK or Baseline controller needs for ET- and moisture-based programs. Every value is <span class="nv">Need Verified</span> until it is measured or read from the installed controller.
+      <div class="added"><b>Columns:</b> <b>AWHC</b> = available water holding capacity of the rootzone (in. of water per ft of soil). <b>MAD</b> = management allowed depletion, the share of available water you let the turf use before irrigating. <b>Max cycle</b> is a planning estimate = infiltration ÷ precipitation rate × 60 unless you enter an override. Grey columns are calculated.</div>
+    </div></div>
+    <div class="card" id="zones"></div>
+  </section>
+
+  <section class="panel" data-tab="blends" data-label="Turf blends &amp; Kc">
+    <div class="card"><div class="info">
+      Real sports turf is often a <b>blend</b> (for example Kentucky bluegrass with perennial ryegrass, or a cool-season stand over bermudagrass). Enter the species mix for each field area. The blend’s crop coefficient (Kc) is the <b>percentage-weighted average</b> of its species’ Kc, and every zone that uses the blend picks it up.
+      <div class="warn"><b>Starting Kc values only.</b> Cool-season 0.75 follows the WeatherTRAK Smart Yard manual’s cool-season turf example; warm-season 0.80 is the low end of the 0.8–1.0 sports-turf range quoted by MAWEB; zoysiagrass is unsourced. All are <span class="nv">Need Verified</span>, so replace them with values you trust for Wichita and this field.
+        <div class="src">Sources: HydroPoint WeatherTRAK Smart Yard owner’s manual, Appendix C; MAWEB “Sports Turf Irrigation Tips” (cool-season Kc 0.6–0.9, warm-season 0.8–1.0).</div></div>
+    </div></div>
+    <div class="card" id="blends"></div>
+    <div class="card" id="species"></div>
+  </section>
+
+  <section class="panel" data-tab="programs" data-label="Program sheet">
+    <div class="card"><div class="info">
+      Record what is actually loaded in the controller (WeatherTRAK, Baseline or other) so changes can be checked later. Log every change in <a href="records.html#changes">Records → Program changes</a>.
+      <div class="na"><b>Controller model, program names and water window are not on file.</b> Everything below is <span class="nv">Need Verified</span> against the installed controller.</div>
+    </div></div>
+    <div class="card" id="programs"></div>
+  </section>
+
+  <section class="panel" data-tab="calc" data-label="Calculators">
+    <div class="card"><h2>Run time from ET <span>what an ET-based program works out</span></h2><div class="body">
+      <div class="grid tight">
+        <label class="f">Load from zone<select id="cz"></select></label>
+        <label class="f">Reference ET0 (in/day)<input type="number" step="any" id="c_et"></label>
+        <label class="f">Crop coefficient Kc<input type="number" step="any" id="c_kc"></label>
+        <label class="f">Days between irrigations<input type="number" step="any" id="c_days" value="1"></label>
+        <label class="f">System efficiency (%)<input type="number" step="any" id="c_eff"></label>
+        <label class="f">Precipitation rate (in/hr)<input type="number" step="any" id="c_pr"></label>
+        <label class="f">Soil infiltration (in/hr, optional)<input type="number" step="any" id="c_inf"></label>
+        <label class="f">Soak between cycles (min)<input type="number" step="any" id="c_soak" value="30"></label>
+        <label class="f">Zone area (ft², optional)<input type="number" step="any" id="c_area"></label>
+      </div>
+      <div class="kpis" id="c_out"></div>
+      <div class="src">Net = ET0 × Kc × days. Gross = net ÷ efficiency. Run minutes = gross ÷ precipitation rate × 60. The 30-minute soak default is the WeatherTRAK Smart Yard default between cycles. Planning numbers, so confirm them against the installed controller.</div>
+    </div></div>
+    <div class="card"><h2>Precipitation rate from flow</h2><div class="body">
+      <div class="grid tight">
+        <label class="f">Zone flow (GPM)<input type="number" step="any" id="p_gpm"></label>
+        <label class="f">Area covered (ft²)<input type="number" step="any" id="p_area"></label>
+      </div>
+      <div class="kpis" id="p_out"></div>
+      <div class="src">Precipitation rate (in/hr) = 96.25 × GPM ÷ area (ft²).</div>
+    </div></div>
+    <div class="card"><h2>Gallons ↔ inches</h2><div class="body">
+      <div class="grid tight">
+        <label class="f">Area (ft²)<input type="number" step="any" id="g_area"></label>
+        <label class="f">Gallons<input type="number" step="any" id="g_gal"></label>
+        <label class="f">Inches<input type="number" step="any" id="g_in"></label>
+      </div>
+      <div class="kpis" id="g_out"></div>
+      <div class="src">1 inch over 1 ft² = 0.6234 gal (7.48052 gal/ft³ ÷ 12).</div>
+    </div></div>
+    <div class="card"><h2>Soil water and days between irrigations</h2><div class="body">
+      <div class="grid tight">
+        <label class="f">AWHC (in/ft)<input type="number" step="any" id="s_awhc"></label>
+        <label class="f">Root depth (in)<input type="number" step="any" id="s_root"></label>
+        <label class="f">MAD (%)<input type="number" step="any" id="s_mad" value="50"></label>
+        <label class="f">Daily crop ET (in/day)<input type="number" step="any" id="s_etc"></label>
+      </div>
+      <div class="kpis" id="s_out"></div>
+      <div class="src">Available water = AWHC ÷ 12 × root depth. Allowed depletion = available water × MAD. WeatherTRAK usually uses 50% MAD (Smart Yard manual, Appendix C). Example from that manual: 4 in. roots hold about 0.37 in. of available water, so 50% MAD is about 0.18 in.</div>
+    </div></div>
+  </section>
+
+  <section class="panel" data-tab="cross" data-label="Feature crosswalk">
+    <div class="card"><div class="info">
+      How the WeatherTRAK and Baseline programming ideas line up with golf-course central-control practice, and where each one lives in this portal. The WeatherTRAK, Baseline and Rain Bird columns reflect the public documents listed below. <b>Which controller (or controllers) the stadium runs is <span class="nv">Need Verified</span></b>, and commercial models may differ from the manuals reviewed.
+    </div>
+    <div class="tablewrap" style="padding:0 14px 12px"><table class="st">
+      <tr><th>Feature</th><th>WeatherTRAK</th><th>Baseline BaseStation 3200</th><th>Golf course practice</th><th>In this portal</th></tr>
+      <tr><td><b>ET-based scheduling</b></td><td>Soil-depletion model: run times and frequency follow weather ET, plant Kc, root depth and MAD.</td><td>Time-based and moisture-sensor programs in the manual reviewed. ET integration <span class="nv">Need Verified</span>.</td><td>ET scheduling accounts for weather, species, microclimate, soil and playing surface. USGA cites 20–50% savings over run-time scheduling.</td><td><a href="et-data.html">ET Data</a> → predictive schedule; <a href="#calc" data-goto="calc">Calculators</a></td></tr>
+      <tr><td><b>MAD / soil depletion</b></td><td>Usually 50% MAD; irrigation refills the root zone once half of available water is used.</td><td>Moisture program lower limit is set at the maximum allowable depletion, just before stress.</td><td>Trigger irrigation at a set share of plant-available water.</td><td>MAD % per zone; predicted irrigation dates on ET Data</td></tr>
+      <tr><td><b>Root depth</b></td><td>Set per station (2–36 in.). Shallow value for mixed rooting; raise as roots establish.</td><td>Not an input. Sensor limits stand in for it.</td><td>Sensors placed at root depth; track trends over time.</td><td>Root depth per zone; probe depth in the moisture log</td></tr>
+      <tr><td><b>Cycle &amp; soak</b></td><td>Default 30 minutes between cycles.</td><td>Soak cycling splits run time into short cycles with soak periods; set per soil type and slope.</td><td>Used on slopes and tight soils to prevent runoff.</td><td>Max cycle estimate on the zone sheet; Calculators</td></tr>
+      <tr><td><b>Soil-moisture limits</b></td><td>—</td><td>Lower limit: water at next start time when below it. Upper limit: stop when reached. Calibration cycle available.</td><td>In-ground sensors give thresholds; USGA cites 20–80% savings vs calendar or ET scheduling.</td><td><a href="moisture.html">Turf Moisture</a> → targets and status</td></tr>
+      <tr><td><b>Water budget</b></td><td>Seasonal adjust / water budget % <span class="nv">Need Verified</span> for the installed model.</td><td>Target monthly flow per flow biCoder in GPM, with a defined reaction when reached.</td><td>Adjust at system, program, schedule or station level; monthly report card.</td><td><a href="water-audit.html">Water Audits</a> → budget vs actual; seasonal adjust % on Program sheet</td></tr>
+      <tr><td><b>Flow monitoring</b></td><td>Flow sensor and master valve <span class="nv">Need Verified</span>.</td><td>Compares actual and expected flow; alerts or acts when limits are exceeded.</td><td>Flow log graph for leak and break detection.</td><td>Water Audits → Flow check (deviation flag)</td></tr>
+      <tr><td><b>Water window / restrictions</b></td><td>—</td><td>Time available for watering through the system.</td><td>Water around play, maintenance and events.</td><td>Program sheet; game-day checklist</td></tr>
+      <tr><td><b>Manual and hand-watering</b></td><td>—</td><td>Manual start of a zone, all zones or a program.</td><td>Hand-watering and short syringe cycles are tracked separately.</td><td>Log in Records → Maintenance log</td></tr>
+      <tr><td><b>Reports</b></td><td>—</td><td>Soil-moisture sensor data report with limit lines.</td><td>Station run time, alarms, monthly flow, yearly water use and rainfall.</td><td>Every table → CSV; every page → PDF</td></tr>
+    </table></div>
+    <div class="info"><b>Sources reviewed:</b>
+      <ul>
+        <li><a href="https://www.manualslib.com/manual/2193561/Hydropoint-Weathertrak-Smart-Yard.html" target="_blank" rel="noopener noreferrer">HydroPoint WeatherTRAK Smart Yard owner’s manual</a> (soil depletion model, MAD, Kc, cycle defaults). Residential series; the commercial ET Pro3 parameters are Need Verified.</li>
+        <li><a href="https://hydropoint.my.site.com/s/article/Programming-the-WeatherTRAK-ET-Pro2-in-Automated-by-WeatherTRAK-Mode" target="_blank" rel="noopener noreferrer">Programming the WeatherTRAK ET Pro2 in Automated mode</a> (root depth range and guidance).</li>
+        <li><a href="https://www.manualshelf.com/manual/baseline-systems/basestation-3200/owner-s-manual-english.html" target="_blank" rel="noopener noreferrer">Baseline BaseStation 3200 owner’s manual</a> (soak cycles, moisture limits, water budget, flow monitoring).</li>
+        <li><a href="https://www.rainbird.com/sites/default/files/media/documents/2024-08/golf_central_control_brochure_8_0.pdf" target="_blank" rel="noopener noreferrer">Rain Bird golf central control brochure</a> (example of golf central-control adjustments and reports).</li>
+        <li><a href="https://www.usga.org/content/usga/home-page/course-care/green-section-record/63/issue-09/site-specific-irrigation-scheduling.html" target="_blank" rel="noopener noreferrer">USGA Green Section Record: Site-Specific Irrigation Scheduling</a>.</li>
+        <li><a href="https://maweb.org/sports-turf-irrigation/" target="_blank" rel="noopener noreferrer">MAWEB: Sports Turf Irrigation Tips</a>.</li>
+      </ul></div>
+    </div>
+  </section>
+</main>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+(function () {
+  const W = WWS, C = W.C, num = C.num, fmt = W.fmt;
+  W.shell('programming', 'Controller Programming & Zone Data Sheets', 'WeatherTRAK / Baseline-style zone data · turf blends · calculators');
+  $('#draft').innerHTML = W.draftBanner();
+  function $(s) { return document.querySelector(s); }
+
+  const ctxZones = () => ({ blends: W.store.get('prog.blends', []), kc: W.kcTable() });
+  const speciesNames = () => W.unique(W.store.get('prog.kc', C.DEFAULT_SPECIES).map((s) => s.species));
+
+  const species = W.dataTable($('#species'), {
+    key: 'prog.kc', title: 'Species crop coefficients (Kc)', csvName: 'species-kc',
+    seed: () => C.DEFAULT_SPECIES.map((s) => Object.assign({ notes: 'Starting value – Need Verified' }, s)),
+    columns: [
+      { key: 'species', label: 'Species', type: 'text' },
+      { key: 'season', label: 'Season', type: 'select', options: ['Cool', 'Warm'] },
+      { key: 'kc', label: 'Kc', type: 'number', step: '0.01' },
+      { key: 'notes', label: 'Notes / source', type: 'note' }
+    ],
+    defaults: () => ({ season: 'Cool' }),
+    onChange: () => { blends.render(); zones.refresh(); }
+  });
+
+  const blends = W.dataTable($('#blends'), {
+    key: 'prog.blends', title: 'Turf blends', csvName: 'turf-blends',
+    help: 'Percentages are relative weights (they should add up to 100). Blends used by a zone must have the same name as in the zone’s “Turf blend” column.',
+    context: () => ({ kc: W.kcTable() }),
+    columns: [
+      { key: 'name', label: 'Blend name', type: 'text' },
+      { key: 'sp1', label: 'Species 1', type: 'select', options: speciesNames }, { key: 'pct1', label: '%', type: 'number' },
+      { key: 'sp2', label: 'Species 2', type: 'select', options: speciesNames }, { key: 'pct2', label: '%', type: 'number' },
+      { key: 'sp3', label: 'Species 3', type: 'select', options: speciesNames }, { key: 'pct3', label: '%', type: 'number' },
+      { key: 'sp4', label: 'Species 4', type: 'select', options: speciesNames }, { key: 'pct4', label: '%', type: 'number' },
+      { key: 'total', label: 'Total %', calc: (r) => { const t = C.blendPctTotal(C.blendComponents(r)); return { v: t, cls: !t ? '' : Math.abs(t - 100) < 0.01 ? 'good' : 'mid', title: 'Should add up to 100' }; } },
+      { key: 'kcb', label: 'Blend Kc', dec: 2, calc: (r, c) => C.blendKc(C.blendComponents(r), c.kc) },
+      { key: 'notes', label: 'Notes', type: 'note' }
+    ],
+    onChange: () => zones.refresh()
+  });
+
+  const zones = W.dataTable($('#zones'), {
+    key: 'prog.zones', title: 'Zone data sheet', csvName: 'zone-data-sheet', pageSize: 200,
+    context: ctxZones,
+    columns: [
+      { key: 'zone', label: 'Zone / station', type: 'text' },
+      { key: 'controller', label: 'Controller', type: 'select', options: ['WeatherTRAK', 'Baseline', 'Other'] },
+      { key: 'program', label: 'Program', type: 'text' },
+      { key: 'area', label: 'Field area', type: 'text', suggest: W.areas },
+      { key: 'blend', label: 'Turf blend', type: 'text', suggest: W.blendNames },
+      { key: 'soil', label: 'Rootzone / soil', type: 'text', suggest: () => ['Sand-based rootzone', 'Sandy loam', 'Loam', 'Clay loam', 'Clay', 'Other'] },
+      { key: 'sprinkler', label: 'Sprinkler', type: 'select', options: ['Rotor', 'Spray', 'Drip', 'Quick coupler', 'Other'] },
+      { key: 'sqft', label: 'Area (ft²)', type: 'number' },
+      { key: 'gpm', label: 'Flow (GPM)', type: 'number' },
+      { key: 'pr', label: 'Precip rate (in/hr)', type: 'number' },
+      { key: 'eff', label: 'Efficiency (%)', type: 'number' },
+      { key: 'root', label: 'Root depth (in)', type: 'number' },
+      { key: 'awhc', label: 'AWHC (in/ft)', type: 'number' },
+      { key: 'mad', label: 'MAD (%)', type: 'number' },
+      { key: 'infil', label: 'Infiltration (in/hr)', type: 'number' },
+      { key: 'maxCycle', label: 'Max cycle override (min)', type: 'number' },
+      { key: 'soak', label: 'Soak (min)', type: 'number' },
+      { key: 'exposure', label: 'Exposure', type: 'select', options: ['Full sun', 'Part shade', 'Stadium shade'] },
+      { key: 'kc', label: 'Kc', dec: 2, title: 'From the turf blend', calc: (r, c) => C.zoneDerived(r, c.blends, c.kc).kc },
+      { key: 'aw', label: 'Avail. water (in)', dec: 2, calc: (r, c) => C.zoneDerived(r, c.blends, c.kc).awIn },
+      { key: 'madIn', label: 'Allowed depletion (in)', dec: 2, calc: (r, c) => C.zoneDerived(r, c.blends, c.kc).madIn },
+      { key: 'prf', label: 'PR from flow (in/hr)', dec: 2, title: 'Flag appears if it differs from the entered precipitation rate by more than 20%', calc: (r, c) => {
+        const f = C.zoneDerived(r, c.blends, c.kc).prFromFlow;
+        const pr = num(r.pr);
+        return f !== null && pr > 0 && Math.abs(f - pr) / pr > 0.2 ? { v: f, cls: 'mid', title: 'Differs from the entered precipitation rate by more than 20%' } : f;
+      } },
+      { key: 'mc', label: 'Max cycle (min)', dec: 0, calc: (r, c) => C.zoneDerived(r, c.blends, c.kc).maxCycle },
+      { key: 'notes', label: 'Notes', type: 'note' }
+    ],
+    summary: (rows) => { const a = rows.reduce((s, r) => s + (num(r.sqft) || 0), 0); return a ? 'Total mapped area: ' + W.fmtInt(a) + ' ft²' : ''; }
+  });
+
+  W.dataTable($('#programs'), {
+    key: 'prog.programs', title: 'Controller programs', csvName: 'controller-programs', pageSize: 100,
+    columns: [
+      { key: 'controller', label: 'Controller', type: 'select', options: ['WeatherTRAK', 'Baseline', 'Other'] },
+      { key: 'program', label: 'Program', type: 'text' },
+      { key: 'mode', label: 'Mode', type: 'select', options: ['ET-based', 'Time-based', 'Moisture-based (sensor limits)', 'Manual / syringe'] },
+      { key: 'start', label: 'Start time(s)', type: 'text' },
+      { key: 'days', label: 'Water days / interval', type: 'text' },
+      { key: 'window', label: 'Water window', type: 'text' },
+      { key: 'adjust', label: 'Seasonal adjust / water budget (%)', type: 'number' },
+      { key: 'zones', label: 'Zones', type: 'text' },
+      { key: 'cycle', label: 'Cycle & soak', type: 'text' },
+      { key: 'lockout', label: 'Rain / freeze lockout', type: 'text' },
+      { key: 'notes', label: 'Notes', type: 'note' }
+    ]
+  });
+
+  /* calculators */
+  const read = (id) => num($('#' + id).value);
+  const kpi = (label, val) => '<div class="kpi"><b>' + (val === null || val === '' ? '—' : val) + '</b><span>' + label + '</span></div>';
+  function runCalc() {
+    const et = read('c_et'), kc = read('c_kc'), days = read('c_days') || 1, eff = read('c_eff'), pr = read('c_pr'), inf = read('c_inf'), soak = read('c_soak'), area = read('c_area');
+    const etc = C.cropEt(et, kc);
+    const net = etc === null ? null : etc * days;
+    const gross = net !== null && eff > 0 ? net / (eff / 100) : null;
+    const run = C.runtimeMinutes(net, eff, pr);
+    const cs = C.cycleSoak(run, pr, inf);
+    $('#c_out').innerHTML = kpi('Crop ET per day (in)', fmt(etc, 3)) + kpi('Net to replace (in)', fmt(net, 3)) + kpi('Gross to apply (in)', fmt(gross, 3)) + kpi('Run time (min)', fmt(run, 0)) +
+      (cs ? kpi('Cycles × minutes' + (cs.maxCycle === null ? ' (enter infiltration to split)' : ''), cs.cycles + ' × ' + fmt(cs.cycleMin, 0) + (cs.cycles > 1 && soak > 0 ? ' + ' + (cs.cycles - 1) + ' soak(s) of ' + soak : '')) : kpi('Cycles × minutes', null)) +
+      kpi('Gallons for the zone', fmt(C.inchesToGallons(gross, area), 0));
+  }
+  function runPr() { $('#p_out').innerHTML = kpi('Precipitation rate (in/hr)', fmt(C.precipRate(read('p_gpm'), read('p_area')), 2)); }
+  function runGal() {
+    const a = read('g_area');
+    $('#g_out').innerHTML = kpi('Gallons → inches', fmt(C.gallonsToInches(read('g_gal'), a), 3)) + kpi('Inches → gallons', fmt(C.inchesToGallons(read('g_in'), a), 0));
+  }
+  function runSoil() {
+    const aw = C.availableWater(read('s_awhc'), read('s_root'));
+    const mad = aw !== null && read('s_mad') !== null ? aw * read('s_mad') / 100 : null;
+    const etc = read('s_etc');
+    $('#s_out').innerHTML = kpi('Available water (in)', fmt(aw, 2)) + kpi('Allowed depletion (in)', fmt(mad, 2)) + kpi('Days between irrigations', mad !== null && etc > 0 ? fmt(mad / etc, 1) : null);
+  }
+  [['c_', runCalc], ['p_', runPr], ['g_', runGal], ['s_', runSoil]].forEach(([p, fn]) => {
+    document.querySelectorAll('input[id^="' + p + '"]').forEach((i) => i.addEventListener('input', fn));
+    fn();
+  });
+  function fillZonePicker() {
+    const z = W.store.get('prog.zones', []);
+    $('#cz').innerHTML = '<option value="">(enter manually)</option>' + z.map((r, i) => '<option value="' + i + '">' + W.esc((r.zone || 'Zone ' + (i + 1)) + (r.area ? ' – ' + r.area : '')) + '</option>').join('');
+  }
+  $('#cz').addEventListener('change', (e) => {
+    const r = W.store.get('prog.zones', [])[e.target.value];
+    if (!r) return;
+    const d = C.zoneDerived(r, W.store.get('prog.blends', []), W.kcTable());
+    const set = (id, v) => { $('#' + id).value = v === null || v === undefined ? '' : v; };
+    set('c_kc', d.kc === null ? '' : Number(d.kc.toFixed(3))); set('c_eff', r.eff); set('c_pr', r.pr); set('c_inf', r.infil); set('c_soak', r.soak || 30); set('c_area', r.sqft);
+    runCalc();
+  });
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest('[data-goto]');
+    if (g) { const b = document.querySelector('#tabs button[data-t="' + g.dataset.goto + '"]'); if (b) { e.preventDefault(); b.click(); } }
+  });
+  fillZonePicker();
+  W.initTabs();
+})();
+</script>
+</body>
+</html>

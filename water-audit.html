@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water Audits – Wichita Wind Surge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/css/portal.css">
+<style>@page{size:letter landscape;margin:.5in}</style>
+</head>
+<body>
+<header id="siteHeader"></header>
+<main>
+  <div id="draft"></div>
+  <div class="btns noprint">
+    <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
+    <button type="button" class="b g" data-print="all">Print all tabs</button>
+  </div>
+  <div id="tabs"></div>
+
+  <section class="panel" data-tab="meter" data-label="Meter readings">
+    <div class="card"><div class="info">
+      Log water-meter reads (daily, weekly or whenever the crew reads it). Usage is the difference between one read and the previous read for the same meter, so the more regular the reads, the better the picture. If the stadium has separate irrigation and building meters, give each a name in <b>Meter / POC</b>.
+      <div class="grid tight" style="padding:8px 0 0">
+        <label class="f">Meter reads in<select id="mPreset">
+          <option value="">(choose to fill in)</option><option value="1">Gallons (1)</option><option value="10">10 gallons (10)</option><option value="100">100 gallons (100)</option>
+          <option value="1000">1,000 gallons (1000)</option><option value="7.48052">Cubic feet (7.48052)</option><option value="748.052">CCF = 100 cubic feet (748.052)</option></select></label>
+        <label class="f">Gallons per meter unit<input type="number" step="any" id="mMult"></label>
+      </div>
+      <div class="warn"><span class="nv">Need Verified:</span> which meter(s) serve irrigation at the stadium and what unit the dial reads in (look at the meter face or a recent bill). A meter that also serves other uses will overstate irrigation.</div>
+    </div></div>
+    <div class="card" id="meter"></div>
+  </section>
+
+  <section class="panel" data-tab="budget" data-label="Budget vs actual">
+    <div class="card"><div class="info">
+      Compare a monthly water budget with what the meter shows and with a planning estimate from weather. This mirrors the monthly budget idea in Baseline controllers (a target monthly volume) and golf central-control reporting of monthly and yearly use.
+      <div class="added"><b>How the numbers are made:</b> <b>Budget</b> is what you type. <b>Estimated demand</b> = for each zone on the Programming sheet, (monthly ET0 × Kc − effective rain) ÷ efficiency, converted to gallons over the zone area, summed. It needs ET data (ET Data page) and zones with a turf blend, area and efficiency. <b>Actual</b> is meter usage; each read-to-read total is spread evenly over the days between the reads, so months only partly covered by reads show partial totals.</div>
+    </div>
+    <div class="grid tight">
+      <label class="f">Year<select id="bYear"></select></label>
+    </div>
+    <div class="btns noprint" style="padding:0 14px 10px"><button type="button" class="b" id="bCsv">Export budget CSV</button></div>
+    <div id="bWarn"></div>
+    <div class="tablewrap"><table class="st" id="bTable"></table></div>
+    <div class="src" style="padding:0 14px 12px">* ET data covers only part of that month, so the estimate is low. “—” means there is no data.</div>
+    </div>
+  </section>
+
+  <section class="panel" data-tab="du" data-label="Distribution uniformity">
+    <div class="card"><div class="info">
+      <b>Catch-can test:</b> set out collection cans in a grid across the zone, run the zone for a timed run, and enter every can’s reading, separated by commas, spaces or new lines. <b>DU (low quarter)</b> = the average of the lowest quarter of the cans ÷ the average of all cans. A low DU means dry spots even when the average depth looks fine, and the <b>multiplier</b> shows how much longer the zone would need to run to bring the driest quarter up to the average (which wastes water everywhere else, so fix coverage first).
+      <div class="added">MAWEB’s sports-turf irrigation guidance suggests a DU of at least 80%, and 85% or better for championship fields. The pills use those numbers. Record wind, pressure and the test conditions in Notes.
+        <div class="src">Source: MAWEB, “Sports Turf Irrigation Tips”. <a href="https://maweb.org/sports-turf-irrigation/" target="_blank" rel="noopener noreferrer">maweb.org/sports-turf-irrigation</a>. Using the pass marks for this ballpark is <span class="nv">Need Verified</span>.</div></div>
+    </div></div>
+    <div class="card" id="du"></div>
+  </section>
+
+  <section class="panel" data-tab="flow" data-label="Flow check">
+    <div class="card"><div class="info">
+      Compare the <b>measured</b> flow of a zone (from the controller’s flow sensor, a timed meter test or a flow meter) with its <b>expected</b> flow (leave blank to use the GPM on the Programming zone sheet). A reading well above expected points to a leak or break; well below points to a clog, closed valve or low pressure. Baseline controllers do this automatically as flow monitoring; this sheet is for manual checks and records.
+      <div class="grid tight" style="padding:8px 0 0">
+        <label class="f">Flag when more than this % off expected<input type="number" step="any" id="flowThr"></label>
+      </div>
+      <div class="warn">The 15% starting threshold is a planning value, not from a manufacturer. Set it from what your system normally shows. <span class="nv">Need Verified</span></div>
+    </div></div>
+    <div class="card" id="flow"></div>
+  </section>
+
+  <section class="panel" data-tab="audit" data-label="Audit checklist"><div id="chk-audit"></div></section>
+</main>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+(function () {
+  const W = WWS, C = W.C, num = C.num, fmt = W.fmt, fmtInt = W.fmtInt, esc = W.esc;
+  const $ = (s) => document.querySelector(s);
+  const today = C.todayIso();
+  W.shell('water', 'Water Audits & Usage', 'Meter reads · budget vs actual · catch-can DU · flow checks');
+  $('#draft').innerHTML = W.draftBanner();
+
+  /* ---------- meter ---------- */
+  const mult = () => { const v = num(W.profile.get().meterGalPerUnit); return v > 0 ? v : 1; };
+  $('#mMult').value = mult();
+  $('#mMult').addEventListener('change', () => {
+    const v = num($('#mMult').value);
+    if (!(v > 0)) { $('#mMult').value = mult(); return; }
+    W.profile.set({ meterGalPerUnit: v });
+    meter.refresh(); renderBudget();
+  });
+  $('#mPreset').addEventListener('change', (e) => {
+    if (!e.target.value) return;
+    $('#mMult').value = e.target.value;
+    $('#mMult').dispatchEvent(new Event('change'));
+    e.target.value = '';
+  });
+  const meter = W.dataTable($('#meter'), {
+    key: 'water.meter', title: 'Meter readings', csvName: 'water-meter-readings', pageSize: 100,
+    sort: { key: 'date', dir: 'desc' },
+    context: (rows) => C.meterUsage(rows, mult()),
+    defaults: () => ({ date: today }),
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'time', label: 'Time', type: 'time' },
+      { key: 'poc', label: 'Meter / POC', type: 'text', suggest: () => W.unique(['Main meter'].concat(W.store.get('water.meter', []).map((r) => r.poc))) },
+      { key: 'read', label: 'Meter read (meter units)', type: 'number' },
+      { key: 'tech', label: 'Read by', type: 'text' },
+      { key: 'gal', label: 'Used since previous read (gal)', dec: 0, calc: (r, c) => {
+        const u = c[r._id];
+        if (!u) return '';
+        return u.gal !== undefined ? { v: u.gal } : { v: null, text: 'Check read', cls: 'bad', title: u.flag };
+      } },
+      { key: 'days', label: 'Days', calc: (r, c) => (c[r._id] ? c[r._id].days : '') },
+      { key: 'gpd', label: 'Gal / day', dec: 0, calc: (r, c) => (c[r._id] && c[r._id].galPerDay !== undefined ? c[r._id].galPerDay : '') },
+      { key: 'notes', label: 'Notes', type: 'note' }
+    ],
+    summary: (rows, c) => {
+      let gal = 0, days = 0;
+      Object.keys(c).forEach((id) => { if (c[id].gal !== undefined) { gal += c[id].gal; days += c[id].days; } });
+      return days ? 'Total between reads: <b>' + fmtInt(gal) + ' gal</b> over ' + days + ' days (' + fmtInt(gal / days) + ' gal/day on average).' : 'Enter at least two reads for the same meter to see usage.';
+    },
+    onChange: () => renderBudget()
+  });
+
+  /* ---------- budget vs actual ---------- */
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const yearSel = $('#bYear');
+  const thisYear = +today.slice(0, 4);
+  for (let y = thisYear - 4; y <= thisYear + 1; y++) yearSel.insertAdjacentHTML('beforeend', '<option' + (y === thisYear ? ' selected' : '') + '>' + y + '</option>');
+  function budgetData() {
+    const year = +yearSel.value;
+    const ov = W.store.get('water.budget', {});
+    const zones = W.store.get('prog.zones', []), blends = W.store.get('prog.blends', []), kc = W.kcTable(), et = W.store.get('et.daily', []);
+    const rainEff = W.profile.get().rainEffPct;
+    const usage = C.allocateUsageByMonth(C.meterUsage(W.store.get('water.meter', []), mult()));
+    return MONTHS.map((label, i) => {
+      const key = year + '-' + String(i + 1).padStart(2, '0');
+      const dem = C.monthlyDemandGal(zones, blends, kc, et, key, rainEff);
+      const dim = C.daysInMonth(year, i + 1);
+      return { key, label, dim, budget: num(ov[key]), est: dem.etDays && dem.zonesUsed ? dem.gal : null, partial: dem.etDays > 0 && dem.etDays < dim, etDays: dem.etDays, rain: dem.etDays ? dem.rain : null, zonesUsed: dem.zonesUsed, actual: usage[key] === undefined ? null : usage[key] };
+    });
+  }
+  const pct = (a, b) => (a !== null && b > 0 ? (a / b) * 100 : null);
+  const pctCls = (p) => (p === null ? '' : p > 100 ? 'bad' : p > 90 ? 'mid' : 'good');
+  function pill(p) { return p === null ? '—' : '<span class="pill ' + pctCls(p) + '">' + fmt(p, 0) + '%</span>'; }
+  function varCells(m) {
+    return { variance: m.actual !== null && m.budget !== null ? fmtInt(m.actual - m.budget) : '—', pb: pill(pct(m.actual, m.budget)), pe: pill(pct(m.actual, m.est)) };
+  }
+  function sum(list, f) { const v = list.map(f).filter((x) => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) : null; }
+  function totalsRow(d) {
+    const b = sum(d, (m) => m.budget), e = sum(d, (m) => m.est), a = sum(d, (m) => m.actual);
+    const bothBA = d.filter((m) => m.budget !== null && m.actual !== null);
+    const bud2 = sum(bothBA, (m) => m.budget), act2 = sum(bothBA, (m) => m.actual);
+    return '<tr><th>Year total</th><td data-t="budget">' + (b === null ? '—' : fmtInt(b)) + '</td><td data-t="est">' + (e === null ? '—' : fmtInt(e)) + '</td><td data-t="actual">' + (a === null ? '—' : fmtInt(a)) + '</td><td data-t="var">' + (bud2 !== null ? fmtInt(act2 - bud2) : '—') + '</td><td data-t="pb">' + pill(pct(act2, bud2)) + '</td><td>' + pill(pct(sum(d.filter((m) => m.est !== null && m.actual !== null), (m) => m.actual), sum(d.filter((m) => m.est !== null && m.actual !== null), (m) => m.est))) + '</td><td colspan="2" class="muted">Variance and % compare only months that have both numbers.</td></tr>';
+  }
+  function renderBudget() {
+    const d = budgetData();
+    $('#bTable').innerHTML = '<tr><th>Month</th><th>Budget (gal)</th><th>Estimated demand (gal)</th><th>Actual from meter (gal)</th><th>Actual − budget (gal)</th><th>Actual % of budget</th><th>Actual % of estimate</th><th>ET days</th><th>Rain (in)</th></tr>' +
+      d.map((m) => { const v = varCells(m); return '<tr data-m="' + m.key + '"><th>' + m.label + '</th><td><input type="number" step="any" min="0" data-bm="' + m.key + '" value="' + esc(m.budget === null ? '' : m.budget) + '" aria-label="Budget ' + m.label + '"></td><td>' + (m.est === null ? '—' : fmtInt(m.est) + (m.partial ? ' *' : '')) + '</td><td>' + (m.actual === null ? '—' : fmtInt(m.actual)) + '</td><td data-c="variance">' + v.variance + '</td><td data-c="pb">' + v.pb + '</td><td>' + v.pe + '</td><td>' + (m.etDays ? m.etDays + '/' + m.dim : '—') + '</td><td>' + (m.rain === null ? '—' : fmt(m.rain, 2)) + '</td></tr>'; }).join('') + totalsRow(d);
+    const needZones = d.some((m) => m.etDays && !m.zonesUsed);
+    $('#bWarn').innerHTML = needZones ? '<div class="warn" style="margin:0 14px 8px">There is ET data but no zone with a turf blend (Kc), area and efficiency on the <a href="programming.html">Programming</a> zone sheet, so the estimate cannot be calculated.</div>' : '';
+  }
+  $('#bTable').addEventListener('change', (e) => {
+    const k = e.target.dataset.bm;
+    if (!k) return;
+    const ov = W.store.get('water.budget', {});
+    const v = num(e.target.value);
+    if (v === null || v < 0) delete ov[k]; else ov[k] = v;
+    if (v !== null && v < 0) e.target.value = '';
+    W.store.set('water.budget', ov);
+    const d = budgetData();
+    d.forEach((m) => {
+      const tr = $('#bTable tr[data-m="' + m.key + '"]');
+      const v2 = varCells(m);
+      tr.querySelector('[data-c=variance]').textContent = v2.variance;
+      tr.querySelector('[data-c=pb]').innerHTML = v2.pb;
+    });
+    const t = $('#bTable tr:last-child');
+    t.outerHTML = totalsRow(d);
+  });
+  yearSel.addEventListener('change', renderBudget);
+  $('#bCsv').addEventListener('click', () => {
+    const d = budgetData();
+    W.downloadCsv('water-budget-' + yearSel.value, ['Month', 'Budget (gal)', 'Estimated demand (gal)', 'Actual from meter (gal)', 'Actual - budget (gal)', 'Actual % of budget', 'Actual % of estimate', 'ET days', 'Rain (in)'],
+      d.map((m) => [m.key, m.budget === null ? '' : m.budget, m.est === null ? '' : Math.round(m.est), m.actual === null ? '' : Math.round(m.actual),
+        m.actual !== null && m.budget !== null ? Math.round(m.actual - m.budget) : '', pct(m.actual, m.budget) === null ? '' : Math.round(pct(m.actual, m.budget)),
+        pct(m.actual, m.est) === null ? '' : Math.round(pct(m.actual, m.est)), m.etDays, m.rain === null ? '' : Math.round(m.rain * 100) / 100]));
+  });
+
+  /* ---------- distribution uniformity ---------- */
+  const duInfo = (r) => {
+    const unit = r.unit || 'in';
+    if (unit === 'mL' && !(num(r.dia) > 0)) return { need: 'Need can Ø' };
+    const depths = C.parseReadings(r.readings).map((v) => C.canDepthIn(v, unit, r.dia)).filter((v) => v !== null);
+    const s = C.distributionUniformity(depths);
+    return s ? { s, depths } : { need: depths.length ? 'Need ≥ 4 cans' : '' };
+  };
+  W.dataTable($('#du'), {
+    key: 'water.du', title: 'Catch-can tests', csvName: 'distribution-uniformity', pageSize: 50,
+    sort: { key: 'date', dir: 'desc' },
+    defaults: () => ({ date: today, unit: 'in' }),
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'area', label: 'Field area', type: 'text', suggest: W.areas },
+      { key: 'zone', label: 'Zone', type: 'text', suggest: W.zoneLabels },
+      { key: 'run', label: 'Test run (min)', type: 'number' },
+      { key: 'unit', label: 'Can reads in', type: 'select', options: ['in', 'mL'] },
+      { key: 'dia', label: 'Can opening Ø (in, if mL)', type: 'number' },
+      { key: 'readings', label: 'Can readings', type: 'note', title: 'Separate with commas, spaces or new lines' },
+      { key: 'tech', label: 'Tester', type: 'text' },
+      { key: 'cans', label: 'Cans', calc: (r) => { const i = duInfo(r); return i.s ? i.s.n : i.need ? { v: null, text: i.need, cls: 'mid' } : ''; } },
+      { key: 'avg', label: 'Average depth (in)', dec: 2, calc: (r) => { const i = duInfo(r); return i.s ? i.s.mean : ''; } },
+      { key: 'du', label: 'DU (low quarter)', title: 'Pass marks: 80% (85% for championship fields) – MAWEB', calc: (r) => {
+        const i = duInfo(r);
+        if (!i.s) return '';
+        const d = i.s.du;
+        return { v: d, text: d.toFixed(0) + '%', cls: d >= 85 ? 'good' : d >= 80 ? 'mid' : 'bad' };
+      } },
+      { key: 'mult', label: 'Run-time multiplier', dec: 2, title: 'Average ÷ low-quarter average', calc: (r) => { const i = duInfo(r); return i.s ? i.s.scheduleMultiplier : ''; } },
+      { key: 'prm', label: 'Measured precip. rate (in/hr)', dec: 2, calc: (r) => { const i = duInfo(r); return i.s && num(r.run) > 0 ? i.s.mean / (num(r.run) / 60) : ''; } },
+      { key: 'notes', label: 'Wind / conditions / notes', type: 'note' }
+    ]
+  });
+
+  /* ---------- flow check ---------- */
+  const thr = () => { const v = num(W.store.get('water.flowThr', 15)); return v > 0 ? v : 15; };
+  $('#flowThr').value = thr();
+  const flowTbl = W.dataTable($('#flow'), {
+    key: 'water.flow', title: 'Flow checks', csvName: 'flow-checks', pageSize: 100,
+    sort: { key: 'date', dir: 'desc' },
+    context: () => ({ zones: W.store.get('prog.zones', []) }),
+    defaults: () => ({ date: today }),
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'zone', label: 'Zone / station', type: 'text', suggest: W.zoneLabels },
+      { key: 'exp', label: 'Expected flow (GPM)', type: 'number', title: 'Leave blank to use the zone sheet flow' },
+      { key: 'meas', label: 'Measured flow (GPM)', type: 'number' },
+      { key: 'method', label: 'Method', type: 'text', suggest: () => ['Controller flow sensor', 'Timed meter test', 'Portable flow meter'] },
+      { key: 'tech', label: 'Checked by', type: 'text' },
+      { key: 'zsheet', label: 'Zone-sheet GPM', dec: 1, calc: (r, c) => { const z = c.zones.find((x) => String(x.zone || '').trim() === String(r.zone || '').trim() && r.zone); return z ? num(z.gpm) : ''; } },
+      { key: 'dev', label: 'Deviation', calc: (r, c) => {
+        const z = c.zones.find((x) => r.zone && String(x.zone || '').trim() === String(r.zone).trim());
+        const exp = num(r.exp) !== null ? num(r.exp) : z ? num(z.gpm) : null;
+        const meas = num(r.meas);
+        if (!(exp > 0) || meas === null) return { v: null, text: meas !== null ? 'No expected flow' : '', cls: meas !== null ? 'mid' : '' };
+        const d = ((meas - exp) / exp) * 100;
+        const t = thr();
+        return { v: d, text: (d > 0 ? '+' : '') + d.toFixed(0) + '% ' + (d > t ? 'HIGH – check for leak or break' : d < -t ? 'LOW – check for clog, valve or pressure' : 'OK'), cls: Math.abs(d) <= t ? 'good' : d > t ? 'bad' : 'mid' };
+      } },
+      { key: 'notes', label: 'Notes', type: 'note' }
+    ]
+  });
+  $('#flowThr').addEventListener('change', () => {
+    const v = num($('#flowThr').value);
+    if (!(v > 0)) { $('#flowThr').value = thr(); return; }
+    W.store.set('water.flowThr', v);
+    flowTbl.refresh();
+  });
+
+  /* ---------- audit checklist ---------- */
+  const job = [
+    { k: 'date', label: 'Date', type: 'date' }, { k: 'tech', label: 'Auditor / crew' },
+    { k: 'period', label: 'Period reviewed (e.g. 2026 season)' }, { k: 'meter', label: 'Meter(s) reviewed' }
+  ];
+  W.checklist($('#chk-audit'), {
+    id: 'audit', title: 'Water-use audit', jobFields: job,
+    desc: '<div class="added">A repeatable seasonal or annual review: gather the numbers, test the hardware, compare the programs with the weather, then write up what to fix. Use the other tabs on this page for the data.</div>',
+    sections: [
+      { id: 'au0', title: '0. Gather records', items: [
+        { t: 'ADDED: Collect the water bills and meter reads for the period (Meter readings tab) and the stadium’s water budget or target, if any.' },
+        { t: 'ADDED: Pull the ET and rainfall for the period (ET Data → Historical summary), and fill gaps from the controller or weather-station report.' },
+        { t: 'VERIFY: Confirm which meters serve irrigation and what else is on them (restrooms, concessions, cooling, washdown).', n: 'The meter layout is not on file yet.' },
+        { t: 'ADDED: Export the current zone data sheet and program sheet (Programming) so the audit has a dated snapshot.' }
+      ] },
+      { id: 'au1', title: '1. Leak and flow test', items: [
+        { t: 'VERIFY: With irrigation and other known users off, watch the meter’s low-flow indicator or take two reads a few minutes apart; any movement points to a leak. Log the reads.', n: 'Use the stadium’s own shut-down rules. Do not close valves that other systems depend on.' },
+        { t: 'Run each zone in turn and record measured flow against expected on the Flow check tab; investigate anything outside the threshold.' },
+        { t: 'ADDED: If the controller has flow monitoring (for example Baseline), compare its recorded flow and any alarms for the period with these checks.' }
+      ] },
+      { id: 'au2', title: '2. Coverage', items: [
+        { t: 'Run catch-can tests on the most important zones (infield, outfield, high-traffic or problem areas) and log them on the Distribution uniformity tab.' },
+        { t: 'Look at heads, nozzles, pressure and alignment wherever DU is below the target, and re-test after repairs.' }
+      ] },
+      { id: 'au3', title: '3. Programs versus weather', items: [
+        { t: 'ADDED: Compare actual run times with the ET-based schedule on the ET Data → Predictive schedule tab for a representative zone in each area.' },
+        { t: 'ADDED: Review the Kc, root depth, MAD and efficiency on the zone sheet for each blend and soil. Replace any starting values (Need Verified) with measured ones.' },
+        { t: 'Review the moisture log against the targets (Turf Moisture); note areas that were repeatedly too wet or too dry.' }
+      ] },
+      { id: 'au4', title: '4. Budget and follow-up', items: [
+        { t: 'Compare monthly actual use with budget and estimate (Budget vs actual); write down the reason for any month more than 10% over.' },
+        { t: 'ADDED: List repairs, program changes and equipment needs. Record them in Records → Maintenance log and Records → Program changes.' },
+        { t: 'ADDED: Complete sign-off and save the run to Records.' }
+      ] }
+    ]
+  });
+
+  renderBudget();
+  W.initTabs();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Records – Wichita Wind Surge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/css/portal.css">
+<style>@page{size:letter landscape;margin:.5in}</style>
+</head>
+<body>
+<header id="siteHeader"></header>
+<main>
+  <div id="draft"></div>
+  <div class="btns noprint">
+    <button type="button" class="b" data-print="tab">Print / Save PDF (this tab)</button>
+    <button type="button" class="b g" data-print="all">Print all tabs</button>
+  </div>
+  <div id="tabs"></div>
+
+  <section class="panel" data-tab="maint" data-label="Maintenance log">
+    <div class="card"><div class="info">Repairs, adjustments, inspections and hand-watering. Use <b>Open</b> for work still to do, and filter the table to see it.</div></div>
+    <div class="card" id="maint"></div>
+  </section>
+
+  <section class="panel" data-tab="changes" data-label="Program changes">
+    <div class="card"><div class="info">Every change made to a controller, program, schedule or station (run time, start time, Kc, root depth, MAD, seasonal adjust, water budget, moisture limits). Writing down the old and new value makes it possible to roll back, and to see what changed before a problem appeared.</div></div>
+    <div class="card" id="changes"></div>
+  </section>
+
+  <section class="panel" data-tab="events" data-label="Weather &amp; events">
+    <div class="card"><div class="info">Rain, storms, heat, freezes, games, concerts and other things that affected the field or watering. Rain gauge readings go in <b>Rain (in)</b>; the ET Data page keeps its own daily rain.</div></div>
+    <div class="card" id="events"></div>
+  </section>
+
+  <section class="panel" data-tab="docs" data-label="Documents &amp; due dates">
+    <div class="card"><div class="info">
+      Certificates, inspections, service contracts and reports with the date each is next due, for example the backflow test, controller or weather-station service, and audit reports.
+      <div class="warn"><span class="nv">Need Verified:</span> which tests and certifications the City of Wichita, the stadium and the equipment makers require, and how often. Nothing is pre-filled.</div>
+    </div></div>
+    <div class="card" id="docs"></div>
+  </section>
+
+  <section class="panel" data-tab="runs" data-label="Checklist runs">
+    <div class="card"><div class="info">Completed checklists from the <a href="irrigation.html">Irrigation</a> and <a href="water-audit.html">Water Audits</a> pages are saved here when you choose “Complete run &amp; save to Records”.</div></div>
+    <div class="card" id="runs"></div>
+  </section>
+</main>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+(function () {
+  const W = WWS, C = W.C, num = C.num;
+  const $ = (s) => document.querySelector(s);
+  const today = C.todayIso();
+  W.shell('records', 'Records', 'Maintenance · program changes · weather & events · documents · checklist runs');
+  $('#draft').innerHTML = W.draftBanner();
+
+  const dueCalc = (r) => {
+    const d = C.normalizeDate(r.due);
+    if (!d) return '';
+    const n = C.daysBetween(today, d);
+    return n < 0 ? { v: 'Overdue', text: 'Overdue ' + (-n) + ' d', cls: 'bad' } : n <= 30 ? { v: 'Due soon', text: 'Due in ' + n + ' d', cls: 'mid' } : { v: 'OK', cls: 'good' };
+  };
+  const places = () => W.unique(W.zoneLabels().concat(W.areas()));
+
+  W.dataTable($('#maint'), {
+    key: 'rec.maint', title: 'Maintenance log', csvName: 'maintenance-log', pageSize: 100,
+    sort: { key: 'date', dir: 'desc' },
+    defaults: () => ({ date: today, status: 'Open' }),
+    summary: (rows) => {
+      const open = rows.filter((r) => r.status === 'Open').length;
+      const cost = rows.reduce((a, r) => a + (num(r.cost) || 0), 0);
+      return '<b>' + open + '</b> open · total cost logged: <b>$' + cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b>';
+    },
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'place', label: 'Zone / area', type: 'text', suggest: places },
+      { key: 'category', label: 'Category', type: 'select', options: ['Repair', 'Adjustment', 'Inspection', 'Replacement', 'Cleaning / flushing', 'Hand watering', 'Upgrade', 'Other'] },
+      { key: 'what', label: 'Issue / work', type: 'note' },
+      { key: 'action', label: 'Action taken', type: 'note' },
+      { key: 'parts', label: 'Parts used', type: 'text' },
+      { key: 'cost', label: 'Cost ($)', type: 'number' },
+      { key: 'tech', label: 'Tech', type: 'text' },
+      { key: 'status', label: 'Status', type: 'select', options: ['Open', 'Done', 'Deferred'] },
+      { key: 'closed', label: 'Date closed', type: 'date' }
+    ]
+  });
+
+  W.dataTable($('#changes'), {
+    key: 'rec.changes', title: 'Program changes', csvName: 'program-changes', pageSize: 100,
+    sort: { key: 'date', dir: 'desc' },
+    defaults: () => ({ date: today }),
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'controller', label: 'Controller', type: 'select', options: ['WeatherTRAK', 'Baseline', 'Other'] },
+      { key: 'level', label: 'Level', type: 'select', options: ['System', 'Program', 'Schedule', 'Station'] },
+      { key: 'target', label: 'Program / zone', type: 'text', suggest: W.zoneLabels },
+      { key: 'param', label: 'Setting changed', type: 'text', suggest: () => ['Run time', 'Start time', 'Water days', 'Seasonal adjust %', 'Kc / plant type', 'Root depth', 'MAD', 'Cycle / soak', 'Water window', 'Moisture lower limit', 'Moisture upper limit', 'Flow limit', 'Water budget'] },
+      { key: 'old', label: 'Old value', type: 'text' },
+      { key: 'new', label: 'New value', type: 'text' },
+      { key: 'why', label: 'Reason', type: 'note' },
+      { key: 'by', label: 'Changed by', type: 'text' }
+    ]
+  });
+
+  W.dataTable($('#events'), {
+    key: 'rec.events', title: 'Weather & events', csvName: 'weather-and-events', pageSize: 100,
+    sort: { key: 'date', dir: 'desc' },
+    defaults: () => ({ date: today }),
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'type', label: 'Type', type: 'select', options: ['Rain', 'Storm / hail', 'Wind', 'Heat', 'Freeze / frost', 'Home game', 'Concert / event', 'Field closure', 'Tarp on / off', 'Other'] },
+      { key: 'rain', label: 'Rain (in)', type: 'number', step: '0.01' },
+      { key: 'detail', label: 'Detail', type: 'note' },
+      { key: 'impact', label: 'Effect on turf / watering', type: 'note' },
+      { key: 'by', label: 'Logged by', type: 'text' }
+    ]
+  });
+
+  W.dataTable($('#docs'), {
+    key: 'rec.docs', title: 'Documents & due dates', csvName: 'documents-and-due-dates', pageSize: 100,
+    sort: { key: 'due', dir: 'asc' },
+    columns: [
+      { key: 'title', label: 'Document / inspection', type: 'text', suggest: () => ['Backflow test certificate', 'Controller service', 'Weather-station calibration', 'Water-use audit report', 'Warranty', 'Equipment manual', 'Water bill', 'Service contract'] },
+      { key: 'issued', label: 'Date done / issued', type: 'date' },
+      { key: 'due', label: 'Next due', type: 'date' },
+      { key: 'status', label: 'Due status', calc: dueCalc },
+      { key: 'who', label: 'Vendor / inspector', type: 'text' },
+      { key: 'where', label: 'Where the copy is kept', type: 'text' },
+      { key: 'notes', label: 'Notes', type: 'note' }
+    ]
+  });
+
+  W.dataTable($('#runs'), {
+    key: 'rec.runs', title: 'Checklist runs', csvName: 'checklist-runs', pageSize: 100,
+    sort: { key: 'date', dir: 'desc' },
+    defaults: () => ({ date: today }),
+    columns: [
+      { key: 'date', label: 'Date', type: 'date' },
+      { key: 'checklist', label: 'Checklist', type: 'text' },
+      { key: 'tech', label: 'Technician', type: 'text' },
+      { key: 'pct', label: 'Complete (%)', type: 'number' },
+      { key: 'done', label: 'Steps done', type: 'number' },
+      { key: 'total', label: 'Total steps', type: 'number' },
+      { key: 'notes', label: 'Notes from the run', type: 'note' }
+    ]
+  });
+
+  W.initTabs();
+})();
+</script>
+</body>
+</html>
